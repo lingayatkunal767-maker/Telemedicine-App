@@ -1,0 +1,333 @@
+const User = require('../models/User.model');
+const Doctor = require('../models/Doctor.model');
+const { sendTokenResponse, generateToken } = require('../middleware/auth.middleware');
+
+// ═══════════════════════════════════════════════════════════════════════════
+// @desc    Register user (Patient/Doctor/Pharmacist)
+// @route   POST /api/auth/register
+// @access  Public
+// ═══════════════════════════════════════════════════════════════════════════
+exports.register = async (req, res) => {
+  try {
+    const { email, password, fullName, mobile, role, gender, dateOfBirth, language } = req.body;
+    
+    // Validation
+    if (!email || !password || !fullName || !mobile || !role) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please provide all required fields'
+      });
+    }
+    
+    // Check if user already exists
+    const existingUser = await User.findOne({ email });
+    if (existingUser) {
+      return res.status(400).json({
+        success: false,
+        message: 'User with this email already exists'
+      });
+    }
+    
+    // Create user
+    const user = await User.create({
+      email,
+      password,
+      fullName,
+      mobile,
+      role,
+      gender,
+      dateOfBirth,
+      language: language || 'English'
+    });
+    
+    // If doctor, create doctor profile (will be verified later)
+    if (role === 'doctor' && req.body.doctorDetails) {
+      const doctorData = {
+        userId: user._id,
+        ...req.body.doctorDetails
+      };
+      await Doctor.create(doctorData);
+    }
+    
+    sendTokenResponse(user, 201, res, 'User registered successfully');
+  } catch (error) {
+    console.error('Registration error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Error registering user',
+      error: error.message
+    });
+  }
+};
+
+// ═══════════════════════════════════════════════════════════════════════════
+// @desc    Login user
+// @route   POST /api/auth/login
+// @access  Public
+// ═══════════════════════════════════════════════════════════════════════════
+exports.login = async (req, res) => {
+  try {
+    const { email, password } = req.body;
+    
+    // Validation
+    if (!email || !password) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please provide email and password'
+      });
+    }
+    
+    // Find user (include password for comparison)
+    const user = await User.findOne({ email }).select('+password');
+    
+    if (!user) {
+      return res.status(401).json({
+        success: false,
+        message: 'Invalid credentials'
+      });
+    }
+    
+    // Check if user is blocked
+    if (user.isBlocked) {
+      return res.status(403).json({
+        success: false,
+        message: 'Your account has been blocked. Please contact support.'
+      });
+    }
+    
+    // Check password
+    const isPasswordMatch = await user.comparePassword(password);
+    
+    if (!isPasswordMatch) {
+      return res.status(401).json({
+        success: false,
+        message: 'Invalid credentials'
+      });
+    }
+    
+    // Update last login
+    user.lastLogin = Date.now();
+    await user.save();
+    
+    sendTokenResponse(user, 200, res, 'Login successful');
+  } catch (error) {
+    console.error('Login error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Error logging in',
+      error: error.message
+    });
+  }
+};
+
+// ═══════════════════════════════════════════════════════════════════════════
+// @desc    Get current logged in user
+// @route   GET /api/auth/me
+// @access  Private
+// ═══════════════════════════════════════════════════════════════════════════
+exports.getMe = async (req, res) => {
+  try {
+    const user = req.user;
+    
+    // If doctor, get doctor profile too
+    let doctorProfile = null;
+    if (user.role === 'doctor') {
+      doctorProfile = await Doctor.findOne({ userId: user._id });
+    }
+    
+    res.status(200).json({
+      success: true,
+      user: {
+        id: user._id,
+        email: user.email,
+        fullName: user.fullName,
+        mobile: user.mobile,
+        role: user.role,
+        gender: user.gender,
+        dateOfBirth: user.dateOfBirth,
+        age: user.age,
+        profilePhoto: user.profilePhoto,
+        language: user.language,
+        isEmailVerified: user.isEmailVerified,
+        isPhoneVerified: user.isPhoneVerified,
+        createdAt: user.createdAt,
+        ...(doctorProfile && { doctorProfile })
+      }
+    });
+  } catch (error) {
+    console.error('Get me error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Error fetching user data',
+      error: error.message
+    });
+  }
+};
+
+// ═══════════════════════════════════════════════════════════════════════════
+// @desc    Update user profile
+// @route   PUT /api/auth/update-profile
+// @access  Private
+// ═══════════════════════════════════════════════════════════════════════════
+exports.updateProfile = async (req, res) => {
+  try {
+    const fieldsToUpdate = {
+      fullName: req.body.fullName,
+      mobile: req.body.mobile,
+      gender: req.body.gender,
+      dateOfBirth: req.body.dateOfBirth,
+      language: req.body.language,
+      profilePhoto: req.body.profilePhoto
+    };
+    
+    // Remove undefined fields
+    Object.keys(fieldsToUpdate).forEach(key => 
+      fieldsToUpdate[key] === undefined && delete fieldsToUpdate[key]
+    );
+    
+    const user = await User.findByIdAndUpdate(
+      req.user.id,
+      fieldsToUpdate,
+      {
+        new: true,
+        runValidators: true
+      }
+    );
+    
+    res.status(200).json({
+      success: true,
+      message: 'Profile updated successfully',
+      user
+    });
+  } catch (error) {
+    console.error('Update profile error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Error updating profile',
+      error: error.message
+    });
+  }
+};
+
+// ═══════════════════════════════════════════════════════════════════════════
+// @desc    Change password
+// @route   PUT /api/auth/change-password
+// @access  Private
+// ═══════════════════════════════════════════════════════════════════════════
+exports.changePassword = async (req, res) => {
+  try {
+    const { currentPassword, newPassword } = req.body;
+    
+    if (!currentPassword || !newPassword) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please provide current and new password'
+      });
+    }
+    
+    const user = await User.findById(req.user.id).select('+password');
+    
+    // Check current password
+    const isMatch = await user.comparePassword(currentPassword);
+    if (!isMatch) {
+      return res.status(401).json({
+        success: false,
+        message: 'Current password is incorrect'
+      });
+    }
+    
+    // Update password
+    user.password = newPassword;
+    await user.save();
+    
+    res.status(200).json({
+      success: true,
+      message: 'Password changed successfully'
+    });
+  } catch (error) {
+    console.error('Change password error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Error changing password',
+      error: error.message
+    });
+  }
+};
+
+// ═══════════════════════════════════════════════════════════════════════════
+// @desc    Logout user
+// @route   POST /api/auth/logout
+// @access  Private
+// ═══════════════════════════════════════════════════════════════════════════
+exports.logout = async (req, res) => {
+  try {
+    // In JWT, we don't need to do anything server-side
+    // Client should remove the token
+    res.status(200).json({
+      success: true,
+      message: 'Logged out successfully'
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: 'Error logging out'
+    });
+  }
+};
+
+// ═══════════════════════════════════════════════════════════════════════════
+// @desc    Forgot password - send reset token
+// @route   POST /api/auth/forgot-password
+// @access  Public
+// ═══════════════════════════════════════════════════════════════════════════
+exports.forgotPassword = async (req, res) => {
+  try {
+    const { email } = req.body;
+    
+    const user = await User.findOne({ email });
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: 'User not found with this email'
+      });
+    }
+    
+    // Generate reset token (simplified - in production, use crypto)
+    const resetToken = generateToken(user._id);
+    
+    // TODO: Send email with reset link
+    // For now, just return the token
+    res.status(200).json({
+      success: true,
+      message: 'Password reset link sent to your email',
+      resetToken // Remove this in production
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: 'Error in forgot password',
+      error: error.message
+    });
+  }
+};
+
+// ═══════════════════════════════════════════════════════════════════════════
+// @desc    Reset password
+// @route   POST /api/auth/reset-password/:token
+// @access  Public
+// ═══════════════════════════════════════════════════════════════════════════
+exports.resetPassword = async (req, res) => {
+  try {
+    // TODO: Implement reset password logic with token verification
+    res.status(200).json({
+      success: true,
+      message: 'Password reset successful'
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: 'Error resetting password',
+      error: error.message
+    });
+  }
+};

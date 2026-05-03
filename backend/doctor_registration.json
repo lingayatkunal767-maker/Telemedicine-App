@@ -1,0 +1,24 @@
+{
+  "email": "doctor.sharma@hospital.com",
+  "password": "Doctor@123",
+  "fullName": "Dr. Rajesh Sharma",
+  "mobile": "9876543210",
+  "role": "DOCTOR",
+  "gender": "MALE",
+  "language": "ENGLISH",
+  "doctorDetails": {
+    "registrationNumber": "MCI-2015-12345",
+    "medicalCouncil": "Medical Council of India",
+    "degree": "MBBS",
+    "specialization": "GENERAL_PHYSICIAN",
+    "experience": "FIVE_TO_TEN_YEARS",
+    "licenseExpiry": "2030-12-31",
+    "hospitalName": "City General Hospital",
+    "address": "123 Main Street, Medical District",
+    "city": "Mumbai",
+    "state": "Maharashtra",
+    "pincode": "400001",
+    "workStart": "09:00",
+    "workEnd": "18:00"
+  }
+}

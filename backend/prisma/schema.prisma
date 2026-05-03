@@ -1,0 +1,429 @@
+// This is your Prisma schema file for Upchar Sathi Telemedicine App
+// Learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// USER MODEL - Base authentication and profile
+// ═══════════════════════════════════════════════════════════════════════════
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  password  String
+  fullName  String
+  mobile    String
+  role      UserRole @default(PATIENT)
+  
+  // Profile
+  gender        Gender?
+  dateOfBirth   DateTime?
+  profilePhoto  String?
+  language      Language @default(ENGLISH)
+  
+  // Authentication
+  firebaseUid      String?
+  isEmailVerified  Boolean @default(false)
+  isPhoneVerified  Boolean @default(false)
+  
+  // Status
+  isActive   Boolean @default(true)
+  isBlocked  Boolean @default(false)
+  lastLogin  DateTime?
+  
+  // Timestamps
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  
+  // Relations
+  doctorProfile    Doctor?
+  appointments     Appointment[]
+  
+  @@index([email])
+  @@index([role])
+  @@map("users")
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// DOCTOR MODEL - Professional details and verification
+// ═══════════════════════════════════════════════════════════════════════════
+model Doctor {
+  id        String   @id @default(uuid())
+  userId    String   @unique
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  // Medical Credentials
+  registrationNumber  String   @unique
+  medicalCouncil      String
+  degree              DoctorDegree
+  specialization      Specialization
+  experience          Experience
+  licenseExpiryDate   DateTime
+  
+  // Documents
+  licenseDocUrl      String?
+  licenseDocName     String?
+  govIdDocUrl        String?
+  govIdDocName       String?
+  
+  // Practice Details
+  hospitalName       String
+  hospitalAddress    String
+  city               String
+  state              String
+  pincode            String
+  
+  // Working Hours
+  workStartTime      String   @default("09:00")
+  workEndTime        String   @default("18:00")
+  
+  // Consultation Fees
+  feeInPerson        Int      @default(500)
+  feeVideo           Int      @default(400)
+  feeAudio           Int      @default(300)
+  
+  // Stats
+  totalPatients      Int      @default(0)
+  totalAppointments  Int      @default(0)
+  rating             Float    @default(0)
+  totalReviews       Int      @default(0)
+  
+  // Verification
+  isVerified         Boolean  @default(false)
+  verificationStatus VerificationStatus @default(PENDING)
+  verificationNotes  String?
+  verifiedAt         DateTime?
+  
+  // Timestamps
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+  
+  // Relations
+  appointments       Appointment[]
+  
+  @@index([specialization, city])
+  @@index([isVerified, verificationStatus])
+  @@index([rating])
+  @@map("doctors")
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// APPOINTMENT MODEL - Booking and consultation management
+// ═══════════════════════════════════════════════════════════════════════════
+model Appointment {
+  id        String   @id @default(uuid())
+  
+  // Patient Info
+  patientId     String
+  patient       User     @relation(fields: [patientId], references: [id])
+  patientName   String
+  patientAge    String
+  patientGender Gender
+  
+  // Doctor Info
+  doctorId      String
+  doctor        Doctor   @relation(fields: [doctorId], references: [id])
+  doctorName    String
+  specialty     String
+  
+  // Appointment Details
+  appointmentDate  DateTime
+  timeSlotStart    String
+  timeSlotEnd      String
+  consultationType ConsultationType @default(IN_PERSON)
+  
+  // Problem/Symptoms
+  chiefComplaint   String
+  symptoms         String[]
+  
+  // Status
+  status           AppointmentStatus @default(PENDING)
+  
+  // Prescription (JSON for flexibility)
+  prescriptionData Json?
+  
+  // Payment
+  paymentAmount    Int
+  paymentStatus    PaymentStatus @default(PENDING)
+  paymentMethod    PaymentMethod?
+  transactionId    String?
+  paidAt           DateTime?
+  
+  // Consultation Record
+  consultationJoinedAt  DateTime?
+  consultationEndedAt   DateTime?
+  consultationDuration  Int?
+  recordingUrl          String?
+  
+  // Notes
+  doctorNotes    String?
+  patientNotes   String?
+  
+  // Cancellation
+  cancellationReason  String?
+  cancelledBy         CancelledBy?
+  cancelledAt         DateTime?
+  
+  // Timestamps
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  
+  @@index([patientId, appointmentDate])
+  @@index([doctorId, appointmentDate])
+  @@index([status])
+  @@map("appointments")
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// MEDICINE MODEL - Pharmacy inventory
+// ═══════════════════════════════════════════════════════════════════════════
+model Medicine {
+  id        String   @id @default(uuid())
+  
+  // Basic Info
+  name          String
+  genericName   String?
+  brandName     String?
+  
+  // Category
+  category      MedicineCategory
+  
+  // Details
+  description       String?
+  uses              String[]
+  sideEffects       String[]
+  precautions       String[]
+  contraindications String[]
+  
+  // Dosage
+  form       MedicineForm
+  strength   String?
+  packaging  String    @default("10 units")
+  
+  // Pricing
+  mrp            Int
+  sellingPrice   Int
+  discount       Int      @default(0)
+  
+  // Prescription
+  requiresPrescription Boolean @default(true)
+  
+  // Stock
+  stockQuantity      Int     @default(0)
+  stockUnit          String  @default("units")
+  isAvailable        Boolean @default(true)
+  lowStockThreshold  Int     @default(10)
+  
+  // Manufacturer
+  manufacturerName    String?
+  manufacturerCountry String?
+  
+  // Tracking
+  batchNumber       String?
+  manufacturingDate DateTime?
+  expiryDate        DateTime?
+  
+  // Images
+  images   String[]
+  
+  // Status
+  isActive Boolean @default(true)
+  
+  // Stats
+  totalOrders   Int   @default(0)
+  rating        Float @default(0)
+  totalReviews  Int   @default(0)
+  
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  @@index([name, genericName, brandName])
+  @@index([category, isAvailable])
+  @@map("medicines")
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// ENUMS
+// ═══════════════════════════════════════════════════════════════════════════
+
+enum UserRole {
+  PATIENT
+  DOCTOR
+  PHARMACIST
+  ADMIN
+}
+
+enum Gender {
+  MALE
+  FEMALE
+  OTHER
+  PREFER_NOT_TO_SAY
+}
+
+enum Language {
+  ENGLISH
+  HINDI
+  MARATHI
+}
+
+enum DoctorDegree {
+  MBBS
+  MD
+  MS
+  BAMS
+  BHMS
+  BDS
+  MDS
+  DM
+  MCH
+  DNB
+}
+
+enum Specialization {
+  GENERAL_PHYSICIAN
+  CARDIOLOGIST
+  NEUROLOGIST
+  ORTHOPEDIC
+  DERMATOLOGIST
+  PEDIATRICIAN
+  GYNECOLOGIST
+  PSYCHIATRIST
+  OPHTHALMOLOGIST
+  ENT_SPECIALIST
+  DENTIST
+  DIABETOLOGIST
+  GASTROENTEROLOGIST
+  ONCOLOGIST
+  UROLOGIST
+  PULMONOLOGIST
+  NEPHROLOGIST
+  ENDOCRINOLOGIST
+  RADIOLOGIST
+  VETERINARIAN
+}
+
+enum Experience {
+  LESS_THAN_1_YEAR
+  ONE_TO_THREE_YEARS
+  THREE_TO_FIVE_YEARS
+  FIVE_TO_TEN_YEARS
+  TEN_TO_FIFTEEN_YEARS
+  MORE_THAN_FIFTEEN_YEARS
+}
+
+enum VerificationStatus {
+  PENDING
+  UNDER_REVIEW
+  VERIFIED
+  REJECTED
+}
+
+enum ConsultationType {
+  IN_PERSON
+  VIDEO
+  AUDIO
+}
+
+enum AppointmentStatus {
+  PENDING
+  CONFIRMED
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  REFUNDED
+}
+
+enum PaymentMethod {
+  CASH
+  CARD
+  UPI
+  WALLET
+}
+
+enum CancelledBy {
+  PATIENT
+  DOCTOR
+  ADMIN
+}
+
+enum MedicineCategory {
+  ANTIBIOTIC
+  PAINKILLER
+  ANTIVIRAL
+  ANTIFUNGAL
+  ANTIHISTAMINE
+  ANTIPYRETIC
+  ANTACID
+  ANTIDIABETIC
+  ANTIHYPERTENSIVE
+  VITAMIN_SUPPLEMENT
+  CARDIAC
+  RESPIRATORY
+  GASTROINTESTINAL
+  NEUROLOGICAL
+  HORMONAL
+  OTHER
+}
+
+enum MedicineForm {
+  TABLET
+  CAPSULE
+  SYRUP
+  INJECTION
+  CREAM
+  OINTMENT
+  DROPS
+  INHALER
+  POWDER
+  OTHER
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// MEETING MODEL - Video consultation meeting management
+// ═══════════════════════════════════════════════════════════════════════════
+model Meeting {
+  id        String   @id @default(uuid())
+  
+  // Meeting Details
+  meetingId        String   @unique  // ZegoCloud call ID
+  patientEmail     String
+  patientName      String?
+  
+  // Status
+  status           MeetingStatus @default(WAITING)
+  
+  // Optional: Link to doctor if they join
+  doctorId         String?
+  doctorName       String?
+  
+  // Timestamps
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+  startedAt        DateTime?
+  endedAt          DateTime?
+  
+  @@index([patientEmail])
+  @@index([status])
+  @@index([doctorId])
+  @@map("meetings")
+}
+
+enum MeetingStatus {
+  WAITING      // Patient created meeting, waiting for doctor
+  IN_PROGRESS  // Doctor joined the call
+  COMPLETED    // Call ended successfully
+  CANCELLED    // Meeting was cancelled
+}
