@@ -112,6 +112,8 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
       ),
     );
 
+    if (!mounted) return;
+
     // Show a brief popup notification before navigating
     showDialog(
       context: context,
@@ -164,9 +166,8 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
                     Navigator.pushReplacement(
                       context,
                       PageRouteBuilder(
-                        pageBuilder: (_, __, ___) =>
-                            const BookingCompleteScreen(),
-                        transitionsBuilder: (_, anim, __, child) =>
+                        pageBuilder: (_, _, _) => const BookingCompleteScreen(),
+                        transitionsBuilder: (_, anim, _, child) =>
                             FadeTransition(opacity: anim, child: child),
                         transitionDuration: const Duration(milliseconds: 500),
                       ),

@@ -327,7 +327,7 @@ class _PatientProfileScreenState extends State<PatientProfileScreen> {
                                   value: _notifications,
                                   onChanged: (v) =>
                                       setState(() => _notifications = v),
-                                  activeColor: Colors.white,
+                                  activeThumbColor: Colors.white,
                                   activeTrackColor: _teal,
                                   inactiveThumbColor: Colors.white,
                                   inactiveTrackColor: const Color(0xFFCDD8DF),

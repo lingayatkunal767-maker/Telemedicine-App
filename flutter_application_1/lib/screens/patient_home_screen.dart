@@ -258,7 +258,6 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
 
   static const _teal = Color(0xFF3ECFBA);
   static const _tealDark = Color(0xFF1B9A8E);
-  static const _navy = Color(0xFF1B3A5C);
   static const _bg = Color(0xFFF4F7FA);
   static const _textDark = Color(0xFF1A2E35);
   static const _textGrey = Color(0xFF8A9EAA);
@@ -557,121 +556,6 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
     );
   }
 
-  // ── Health Summary Card ───────────────────────────────────────
-  Widget _buildHealthCard() {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(18, 20, 18, 0),
-      child: Container(
-        padding: const EdgeInsets.all(18),
-        decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            colors: [Color(0xFF1B3A5C), Color(0xFF22527A)],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
-          borderRadius: BorderRadius.circular(20),
-          boxShadow: [
-            BoxShadow(
-              color: _navy.withOpacity(0.28),
-              blurRadius: 16,
-              offset: const Offset(0, 6),
-            ),
-          ],
-        ),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    _s.yourHealthSummary,
-                    style: const TextStyle(
-                      color: Colors.white70,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    _s.lookingGood,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      _statChip(
-                        Icons.favorite_rounded,
-                        '72',
-                        'BPM',
-                        const Color(0xFFFF6B6B),
-                      ),
-                      const SizedBox(width: 10),
-                      _statChip(
-                        Icons.water_drop_rounded,
-                        '98%',
-                        'SpO2',
-                        const Color(0xFF4A90D9),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 12),
-            Container(
-              width: 68,
-              height: 68,
-              decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.1),
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(
-                Icons.monitor_heart_rounded,
-                color: Color(0xFF3ECFBA),
-                size: 36,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _statChip(IconData icon, String value, String unit, Color iconColor) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.12),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, color: iconColor, size: 13),
-          const SizedBox(width: 5),
-          Text(
-            value,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          const SizedBox(width: 3),
-          Text(
-            unit,
-            style: const TextStyle(color: Colors.white60, fontSize: 10),
-          ),
-        ],
-      ),
-    );
-  }
-
   // ── Services Section ──────────────────────────────────────────
   Widget _buildServicesSection() {
     final allServices = _services;
@@ -721,8 +605,8 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
           Navigator.push(
             context,
             PageRouteBuilder(
-              pageBuilder: (_, __, ___) => const AICallScreen(),
-              transitionsBuilder: (_, anim, __, child) =>
+              pageBuilder: (_, _, _) => const AICallScreen(),
+              transitionsBuilder: (_, anim, _, child) =>
                   FadeTransition(opacity: anim, child: child),
               transitionDuration: const Duration(milliseconds: 400),
             ),

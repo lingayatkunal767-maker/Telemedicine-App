@@ -313,7 +313,7 @@ Be warm, patient, and non-judgmental. Never make the patient feel dismissed. You
   }
 
   // ── Parse summary from LLM response ─────────────────────────────────────────
-  /// Extracts the <SUMMARY>...</SUMMARY> JSON block from the AI's last message.
+  /// Extracts the `<SUMMARY>...</SUMMARY>` JSON block from the AI's last message.
   static Map<String, dynamic>? parseSummary(String text) {
     final start = text.indexOf('<SUMMARY>');
     final end = text.indexOf('</SUMMARY>');

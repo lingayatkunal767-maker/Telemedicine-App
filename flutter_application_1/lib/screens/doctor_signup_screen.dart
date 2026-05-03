@@ -149,8 +149,9 @@ class _DoctorSignUpScreenState extends State<DoctorSignUpScreen> {
         child: child!,
       ),
     );
-    if (picked != null)
+    if (picked != null) {
       setState(() => isLicense ? _licenseExpiry = picked : _dob = picked);
+    }
   }
 
   Future<void> _pickTime({required bool isStart}) async {
@@ -167,8 +168,9 @@ class _DoctorSignUpScreenState extends State<DoctorSignUpScreen> {
         child: child!,
       ),
     );
-    if (picked != null)
+    if (picked != null) {
       setState(() => isStart ? _workStart = picked : _workEnd = picked);
+    }
   }
 
   void _sendOtp() {
@@ -283,14 +285,16 @@ class _DoctorSignUpScreenState extends State<DoctorSignUpScreen> {
           'city': _cityCtrl.text.trim(),
           'state': _stateCtrl.text.trim(),
           'pincode': _pincodeCtrl.text.trim(),
-          'workStart': '${_workStart.hour.toString().padLeft(2, '0')}:${_workStart.minute.toString().padLeft(2, '0')}',
-          'workEnd': '${_workEnd.hour.toString().padLeft(2, '0')}:${_workEnd.minute.toString().padLeft(2, '0')}',
+          'workStart':
+              '${_workStart.hour.toString().padLeft(2, '0')}:${_workStart.minute.toString().padLeft(2, '0')}',
+          'workEnd':
+              '${_workEnd.hour.toString().padLeft(2, '0')}:${_workEnd.minute.toString().padLeft(2, '0')}',
         },
       );
-      
+
       if (!mounted) return;
       setState(() => _isLoading = false);
-      
+
       if (result['success'] != true) {
         _snack(result['message'] ?? 'Registration failed');
         return;
@@ -499,9 +503,12 @@ class _DoctorSignUpScreenState extends State<DoctorSignUpScreen> {
                             icon: Icons.email_rounded,
                             keyboard: TextInputType.emailAddress,
                             validator: (v) {
-                              if (v == null || v.trim().isEmpty)
+                              if (v == null || v.trim().isEmpty) {
                                 return 'Required';
-                              if (!v.contains('@')) return 'Invalid email';
+                              }
+                              if (!v.contains('@')) {
+                                return 'Invalid email';
+                              }
                               return null;
                             },
                           ),
@@ -532,9 +539,12 @@ class _DoctorSignUpScreenState extends State<DoctorSignUpScreen> {
                               LengthLimitingTextInputFormatter(10),
                             ],
                             validator: (v) {
-                              if (v == null || v.trim().isEmpty)
+                              if (v == null || v.trim().isEmpty) {
                                 return 'Required';
-                              if (v.trim().length < 10) return 'Invalid number';
+                              }
+                              if (v.trim().length < 10) {
+                                return 'Invalid number';
+                              }
                               return null;
                             },
                           ),
@@ -608,8 +618,9 @@ class _DoctorSignUpScreenState extends State<DoctorSignUpScreen> {
                       validator: (v) {
                         if (v == null || v.isEmpty) return 'Required';
                         if (v.length < 8) return 'Minimum 8 characters';
-                        if (!RegExp(r'[!@#\$%^&*(),.?":{}|<>]').hasMatch(v))
+                        if (!RegExp(r'[!@#\$%^&*(),.?":{}|<>]').hasMatch(v)) {
                           return 'Add a special character';
+                        }
                         return null;
                       },
                     ),
@@ -848,8 +859,9 @@ class _DoctorSignUpScreenState extends State<DoctorSignUpScreen> {
                         LengthLimitingTextInputFormatter(6),
                       ],
                       validator: (v) {
-                        if (v != null && v.isNotEmpty && v.trim().length != 6)
+                        if (v != null && v.isNotEmpty && v.trim().length != 6) {
                           return 'Enter valid 6-digit pincode';
+                        }
                         return null;
                       },
                     ),

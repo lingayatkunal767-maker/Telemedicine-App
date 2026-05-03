@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:math';
 import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart';
 
 /// Generate ZegoCloud token for authentication
 class ZegoTokenGenerator {
@@ -66,7 +67,7 @@ class ZegoTokenGenerator {
         effectiveTimeInSeconds: 86400, // 24 hours
       );
     } catch (e) {
-      print('Error generating token: $e');
+      debugPrint('Error generating token: $e');
       rethrow;
     }
   }

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'book_appointment_screen.dart';
 import 'patient_profile_screen.dart';
-import '../services/video_call_service.dart';
 
 class AppointmentScreen extends StatefulWidget {
   const AppointmentScreen({super.key});
@@ -222,7 +221,7 @@ class _AppointmentScreenState extends State<AppointmentScreen> {
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 18),
         itemCount: _categories.length,
-        separatorBuilder: (_, __) => const SizedBox(width: 8),
+        separatorBuilder: (_, _) => const SizedBox(width: 8),
         itemBuilder: (_, i) {
           final cat = _categories[i];
           final active = cat == _selectedCategory;

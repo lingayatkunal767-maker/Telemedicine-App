@@ -1,3 +1,5 @@
+// ignore_for_file: experimental_member_use
+
 import 'dart:async';
 import 'dart:io';
 
@@ -203,8 +205,9 @@ class _AICallScreenState extends State<AICallScreen>
 
       setState(() => _state = CallState.processing);
 
-      if (_recordingPath == null)
+      if (_recordingPath == null) {
         throw Exception('No recording saved — try again.');
+      }
 
       String mimeType = 'audio/wav';
       String ext = 'wav';

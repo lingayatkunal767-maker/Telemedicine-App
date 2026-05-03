@@ -137,8 +137,9 @@ class _PharmacistSignUpScreenState extends State<PharmacistSignUpScreen> {
         child: child!,
       ),
     );
-    if (picked != null)
+    if (picked != null) {
       setState(() => isStart ? _workStart = picked : _workEnd = picked);
+    }
   }
 
   void _sendOtp() {
@@ -236,10 +237,10 @@ class _PharmacistSignUpScreenState extends State<PharmacistSignUpScreen> {
         role: 'PHARMACIST',
         language: appLang.value,
       );
-      
+
       if (!mounted) return;
       setState(() => _isLoading = false);
-      
+
       if (result['success'] != true) {
         _snack(result['message'] ?? 'Registration failed');
         return;
@@ -424,9 +425,12 @@ class _PharmacistSignUpScreenState extends State<PharmacistSignUpScreen> {
                             icon: Icons.email_rounded,
                             keyboard: TextInputType.emailAddress,
                             validator: (v) {
-                              if (v == null || v.trim().isEmpty)
+                              if (v == null || v.trim().isEmpty) {
                                 return 'Required';
-                              if (!v.contains('@')) return 'Invalid email';
+                              }
+                              if (!v.contains('@')) {
+                                return 'Invalid email';
+                              }
                               return null;
                             },
                           ),
@@ -457,9 +461,12 @@ class _PharmacistSignUpScreenState extends State<PharmacistSignUpScreen> {
                               LengthLimitingTextInputFormatter(10),
                             ],
                             validator: (v) {
-                              if (v == null || v.trim().isEmpty)
+                              if (v == null || v.trim().isEmpty) {
                                 return 'Required';
-                              if (v.trim().length < 10) return 'Invalid number';
+                              }
+                              if (v.trim().length < 10) {
+                                return 'Invalid number';
+                              }
                               return null;
                             },
                           ),
@@ -533,8 +540,9 @@ class _PharmacistSignUpScreenState extends State<PharmacistSignUpScreen> {
                       validator: (v) {
                         if (v == null || v.isEmpty) return 'Required';
                         if (v.length < 8) return 'Minimum 8 characters';
-                        if (!RegExp(r'[!@#\$%^&*(),.?":{}|<>]').hasMatch(v))
+                        if (!RegExp(r'[!@#\$%^&*(),.?":{}|<>]').hasMatch(v)) {
                           return 'Add a special character';
+                        }
                         return null;
                       },
                     ),
@@ -804,9 +812,12 @@ class _PharmacistSignUpScreenState extends State<PharmacistSignUpScreen> {
                         LengthLimitingTextInputFormatter(6),
                       ],
                       validator: (v) {
-                        if (v == null || v.trim().isEmpty) return 'Required';
-                        if (v.trim().length != 6)
+                        if (v == null || v.trim().isEmpty) {
+                          return 'Required';
+                        }
+                        if (v.trim().length != 6) {
                           return 'Enter valid 6-digit pincode';
+                        }
                         return null;
                       },
                     ),

@@ -9,11 +9,11 @@ class VideoCallPage extends StatelessWidget {
   final bool isVideoCall;
 
   const VideoCallPage({
-    Key? key,
+    super.key,
     required this.callID,
     required this.userName,
     this.isVideoCall = true,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {

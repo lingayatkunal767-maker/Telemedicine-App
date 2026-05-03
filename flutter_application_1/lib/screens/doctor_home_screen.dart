@@ -20,7 +20,6 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen>
   int _navIndex = 0;
   bool _isOnline = true;
   List<AppointmentRecord> _appointments = [];
-  List<Map<String, dynamic>> _activeMeetings = [];
   late AnimationController _pulseCtrl;
   late Animation<double> _pulse;
 
@@ -50,7 +49,6 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen>
     ).animate(CurvedAnimation(parent: _pulseCtrl, curve: Curves.easeInOut));
     _loadAppointments();
     _loadDoctorProfile();
-    _loadActiveMeetings();
   }
 
   Future<void> _loadDoctorProfile() async {
@@ -66,10 +64,6 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen>
   Future<void> _loadAppointments() async {
     final list = await LocalDbService.getAppointments();
     if (mounted) setState(() => _appointments = list);
-  }
-
-  Future<void> _loadActiveMeetings() async {
-    if (mounted) setState(() => _activeMeetings = []);
   }
 
   Future<void> _refreshData() async {
@@ -397,7 +391,7 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen>
                   children: [
                     AnimatedBuilder(
                       animation: _pulse,
-                      builder: (_, __) => Transform.scale(
+                      builder: (_, _) => Transform.scale(
                         scale: _isOnline ? _pulse.value : 1.0,
                         child: Container(
                           width: 8,
@@ -1112,9 +1106,7 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen>
                       Navigator.pop(context);
                       Navigator.pushAndRemoveUntil(
                         context,
-                        MaterialPageRoute(
-                          builder: (_) => const LoginScreen(),
-                        ),
+                        MaterialPageRoute(builder: (_) => const LoginScreen()),
                         (_) => false,
                       );
                     },
@@ -1133,7 +1125,9 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen>
               ),
             );
           } else if (i != 0) {
-            _snack(['Home', 'Schedule', 'Patients', 'Profile'][i] + ' — coming soon');
+            _snack(
+              '${['Home', 'Schedule', 'Patients', 'Profile'][i]} — coming soon',
+            );
           }
         },
         type: BottomNavigationBarType.fixed,

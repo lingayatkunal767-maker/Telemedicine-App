@@ -102,7 +102,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
       );
       return;
     }
-    
+
     setState(() => _isLoading = true);
     final email = _emailCtrl.text.trim();
     final password = _passwordCtrl.text;
@@ -119,9 +119,9 @@ class _SignUpScreenState extends State<SignUpScreen> {
         dateOfBirth: _dob?.toIso8601String(),
         language: appLang.value,
       );
-      
+
       if (!mounted) return;
-      
+
       if (result['success'] == true) {
         // Cache locally
         await LocalAuth.register(
@@ -130,7 +130,9 @@ class _SignUpScreenState extends State<SignUpScreen> {
           role: _role,
           displayName: displayName,
         );
-        
+
+        if (!mounted) return;
+
         Navigator.pushAndRemoveUntil(
           context,
           MaterialPageRoute(
@@ -668,7 +670,6 @@ class _SignupField extends StatelessWidget {
   final String hint;
   final IconData icon;
   final String? Function(String?)? validator;
-  final bool obscure;
   final bool readOnly;
   final TextStyle? customHintStyle;
   final TextInputType? keyboardType;
@@ -678,7 +679,6 @@ class _SignupField extends StatelessWidget {
     required this.hint,
     required this.icon,
     this.validator,
-    this.obscure = false,
     this.readOnly = false,
     this.customHintStyle,
     this.keyboardType,
@@ -688,7 +688,6 @@ class _SignupField extends StatelessWidget {
   Widget build(BuildContext context) {
     return TextFormField(
       controller: controller,
-      obscureText: obscure,
       readOnly: readOnly,
       keyboardType: keyboardType,
       style: const TextStyle(color: Color(0xFF1B3A5C), fontSize: 14),

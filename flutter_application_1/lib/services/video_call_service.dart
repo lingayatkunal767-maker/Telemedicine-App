@@ -1,6 +1,5 @@
-import 'package:zego_uikit_prebuilt_call/zego_uikit_prebuilt_call.dart';
-import 'package:zego_express_engine/zego_express_engine.dart';
 import 'package:flutter/material.dart';
+import 'package:zego_uikit_prebuilt_call/zego_uikit_prebuilt_call.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../config/env.dart';
 import 'simple_auth_service.dart';
@@ -12,7 +11,7 @@ class VideoCallService {
   // Zegocloud configuration from env
   static int get appID {
     final id = int.parse(Env.zegocloudAppId);
-    print('[VideoCall] App ID: $id');
+    debugPrint('[VideoCall] App ID: $id');
     return id;
   }
 
@@ -23,13 +22,11 @@ class VideoCallService {
   // ═══════════════════════════════════════════════════════════════════════
 
   /// Get user info (supports both authenticated and guest users)
-  static Future<Map<String, String>> _getUserInfo({
-    String? guestName,
-  }) async {
+  static Future<Map<String, String>> _getUserInfo({String? guestName}) async {
     try {
       // Try to get authenticated user first
       final user = await SimpleAuthService.getUserData();
-      
+
       if (user != null && user['id'] != null) {
         String userName = 'User';
         if (user['fullName'] != null &&
@@ -39,32 +36,28 @@ class VideoCallService {
             user['email'].toString().contains('@')) {
           userName = user['email'].toString().split('@')[0];
         }
-        
-        print('[VideoCall] Using authenticated user: $userName');
-        return {
-          'userID': user['id'].toString(),
-          'userName': userName,
-        };
+
+        debugPrint('[VideoCall] Using authenticated user: $userName');
+        return {'userID': user['id'].toString(), 'userName': userName};
       }
     } catch (e) {
-      print('[VideoCall] No authenticated user found: $e');
+      debugPrint('[VideoCall] No authenticated user found: $e');
     }
 
     // Guest mode - use provided name or get from storage
     String userName = guestName ?? 'Guest';
     if (userName.isEmpty) {
       final prefs = await SharedPreferences.getInstance();
-      userName = prefs.getString('guest_user_name') ?? 'Guest${DateTime.now().millisecondsSinceEpoch % 1000}';
+      userName =
+          prefs.getString('guest_user_name') ??
+          'Guest${DateTime.now().millisecondsSinceEpoch % 1000}';
     }
-    
+
     // Generate guest ID from name
     final userID = 'guest_${userName.hashCode.abs()}';
-    
-    print('[VideoCall] Using guest mode: $userName (ID: $userID)');
-    return {
-      'userID': userID,
-      'userName': userName,
-    };
+
+    debugPrint('[VideoCall] Using guest mode: $userName (ID: $userID)');
+    return {'userID': userID, 'userName': userName};
   }
 
   // ═══════════════════════════════════════════════════════════════════════
@@ -93,9 +86,11 @@ class VideoCallService {
       final userID = userInfo['userID']!;
       final userName = userInfo['userName']!;
 
-      print(
+      debugPrint(
         '[VideoCall] Starting call - UserID: $userID, UserName: $userName, CallID: $callID',
       );
+
+      if (!context.mounted) return;
 
       // Navigate to call page with AppSign-based authentication
       Navigator.push(
@@ -107,7 +102,7 @@ class VideoCallService {
                 ? ZegoUIKitPrebuiltCallConfig.oneOnOneVideoCall()
                 : ZegoUIKitPrebuiltCallConfig.oneOnOneVoiceCall();
 
-            print(
+            debugPrint(
               '[VideoCall] Using AppSign for authentication: ${appSign.substring(0, 8)}...',
             );
 
@@ -123,7 +118,7 @@ class VideoCallService {
         ),
       );
     } catch (e) {
-      print('[VideoCall] Error: $e');
+      debugPrint('[VideoCall] Error: $e');
       // Show error to user
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -159,12 +154,14 @@ class VideoCallService {
       final userID = userInfo['userID']!;
       final userName = userInfo['userName']!;
 
-      print(
+      debugPrint(
         '[VideoCall] Joining call - UserID: $userID, UserName: $userName, CallID: $callID',
       );
-      print(
+      debugPrint(
         '[VideoCall] Using AppSign for authentication: ${appSign.substring(0, 8)}...',
       );
+
+      if (!context.mounted) return;
 
       // Navigate to call page
       Navigator.push(
@@ -183,7 +180,7 @@ class VideoCallService {
         ),
       );
     } catch (e) {
-      print('[VideoCall] Error: $e');
+      debugPrint('[VideoCall] Error: $e');
       // Show error to user
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -215,12 +212,14 @@ class VideoCallService {
       final userID = userInfo['userID']!;
       final userName = userInfo['userName']!;
 
-      print(
+      debugPrint(
         '[VideoCall] Starting group call - UserID: $userID, UserName: $userName, CallID: $callID',
       );
-      print(
+      debugPrint(
         '[VideoCall] Using AppSign for authentication: ${appSign.substring(0, 8)}...',
       );
+
+      if (!context.mounted) return;
 
       Navigator.push(
         context,
@@ -238,7 +237,7 @@ class VideoCallService {
         ),
       );
     } catch (e) {
-      print('[VideoCall] Error: $e');
+      debugPrint('[VideoCall] Error: $e');
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -269,12 +268,14 @@ class VideoCallService {
       final userID = userInfo['userID']!;
       final userName = userInfo['userName']!;
 
-      print(
+      debugPrint(
         '[VideoCall] Starting custom call - UserID: $userID, UserName: $userName, CallID: $callID',
       );
-      print(
+      debugPrint(
         '[VideoCall] Using AppSign for authentication: ${appSign.substring(0, 8)}...',
       );
+
+      if (!context.mounted) return;
 
       Navigator.push(
         context,
@@ -290,7 +291,7 @@ class VideoCallService {
         ),
       );
     } catch (e) {
-      print('[VideoCall] Error: $e');
+      debugPrint('[VideoCall] Error: $e');
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(

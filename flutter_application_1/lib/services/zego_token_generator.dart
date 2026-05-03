@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:math';
 import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart';
 
 /// Zegocloud Token Generator
 /// Generates authentication tokens for Zegocloud SDK
@@ -54,10 +55,10 @@ class ZegoTokenGenerator {
       // Combine signature and payload
       final token = '$signature.$payloadBase64';
 
-      print('[ZegoToken] Generated token for user: $userID, expires: ${DateTime.fromMillisecondsSinceEpoch(expiry * 1000)}');
+      debugPrint('[ZegoToken] Generated token for user: $userID, expires: ${DateTime.fromMillisecondsSinceEpoch(expiry * 1000)}');
       return token;
     } catch (e) {
-      print('[ZegoToken] Error generating token: $e');
+      debugPrint('[ZegoToken] Error generating token: $e');
       rethrow;
     }
   }
@@ -77,7 +78,7 @@ class ZegoTokenGenerator {
 
       return currentTime < expiry;
     } catch (e) {
-      print('[ZegoToken] Error validating token: $e');
+      debugPrint('[ZegoToken] Error validating token: $e');
       return false;
     }
   }

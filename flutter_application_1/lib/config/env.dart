@@ -11,17 +11,6 @@ class Env {
     await dotenv.load(fileName: 'assets/.env');
   }
 
-  static String _require(String key) {
-    final value = dotenv.env[key];
-    if (value == null || value.isEmpty) {
-      throw StateError(
-        'Missing env var "$key".\n'
-        'Edit assets/.env and fill in the required credentials.\n',
-      );
-    }
-    return value;
-  }
-
   static String _optional(String key, {String fallback = ''}) =>
       dotenv.env[key] ?? fallback;
 

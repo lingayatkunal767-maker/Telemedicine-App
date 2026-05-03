@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../services/pharmacy_service.dart';
-import '../l10n/app_localizations.dart';
 
 class NearbyPharmaciesScreen extends StatefulWidget {
   const NearbyPharmaciesScreen({super.key});
@@ -15,7 +14,6 @@ class _NearbyPharmaciesScreenState extends State<NearbyPharmaciesScreen> {
   List<Pharmacy> _pharmacies = [];
   bool _isLoading = false;
   String? _errorMessage;
-  Position? _currentPosition;
   int _selectedRadius = 3000; // Default 3km
 
   @override
@@ -49,14 +47,12 @@ class _NearbyPharmaciesScreenState extends State<NearbyPharmaciesScreen> {
 
       // Get current location
       final position = await Geolocator.getCurrentPosition(
-        desiredAccuracy: LocationAccuracy.high,
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high,
+        ),
       );
 
-      setState(() {
-        _currentPosition = position;
-      });
-
-      print(
+      debugPrint(
         '[NearbyPharmacies] Current location: (${position.latitude}, ${position.longitude})',
       );
 
@@ -74,7 +70,7 @@ class _NearbyPharmaciesScreenState extends State<NearbyPharmaciesScreen> {
         });
       }
     } catch (e) {
-      print('[NearbyPharmacies] Error: $e');
+      debugPrint('[NearbyPharmacies] Error: $e');
       if (mounted) {
         setState(() {
           _isLoading = false;

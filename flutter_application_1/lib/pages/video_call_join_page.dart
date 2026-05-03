@@ -4,7 +4,7 @@ import 'video_call_page.dart';
 
 /// Pre-join page where users enter a call ID to join a video/voice call
 class VideoCallJoinPage extends StatefulWidget {
-  const VideoCallJoinPage({Key? key}) : super(key: key);
+  const VideoCallJoinPage({super.key});
 
   @override
   State<VideoCallJoinPage> createState() => _VideoCallJoinPageState();

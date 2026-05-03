@@ -3,7 +3,7 @@
 // Usage:  AppLocalizations.t.welcomeBack
 // Language is driven by the global [appLang] ValueNotifier in main.dart.
 
-// ignore_for_file: non_constant_identifier_names
+// ignore_for_file: non_constant_identifier_names, library_private_types_in_public_api
 
 /// Supported languages
 enum AppLanguage { english, hindi, marathi }

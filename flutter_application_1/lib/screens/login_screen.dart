@@ -170,9 +170,12 @@ class _LoginScreenState extends State<LoginScreen> {
                             keyboardType: TextInputType.emailAddress,
                             prefixIcon: Icons.email_outlined,
                             validator: (v) {
-                              if (v == null || v.trim().isEmpty)
+                              if (v == null || v.trim().isEmpty) {
                                 return s.enterEmail;
-                              if (!v.contains('@')) return s.invalidEmail;
+                              }
+                              if (!v.contains('@')) {
+                                return s.invalidEmail;
+                              }
                               return null;
                             },
                           ),
@@ -205,9 +208,12 @@ class _LoginScreenState extends State<LoginScreen> {
                               ),
                             ),
                             validator: (v) {
-                              if (v == null || v.trim().isEmpty)
+                              if (v == null || v.trim().isEmpty) {
                                 return s.enterPassword;
-                              if (v.length < 6) return 'Min 6 characters';
+                              }
+                              if (v.length < 6) {
+                                return 'Min 6 characters';
+                              }
                               return null;
                             },
                           ),
@@ -293,7 +299,6 @@ class _LoginScreenState extends State<LoginScreen> {
                                     ),
                             ),
                           ),
-
                         ],
                       ),
                     ),
@@ -428,4 +433,3 @@ class _InputField extends StatelessWidget {
     );
   }
 }
-
