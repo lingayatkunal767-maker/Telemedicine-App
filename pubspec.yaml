@@ -53,8 +53,7 @@ dependencies:
   flutter_animate: ^4.5.0
   # Env file loader
   flutter_dotenv: ^6.0.0
-  # Video Calling (Zegocloud)
-  zego_uikit_prebuilt_call: ^4.18.0
+  # Video Calling (Zegocloud removed for build performance)
   crypto: ^3.0.3
 
 dev_dependencies:
