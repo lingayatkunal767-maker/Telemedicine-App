@@ -2,4 +2,12 @@
 <resources>
     <string name="app_name">Upchar Sathi</string>
     <string name="server_client_id">657145743443-nqhldlt1k4jvjjb7iq6npnb7i9djsa4e.apps.googleusercontent.com</string>
+
+    <!-- flutter_callkit_incoming required strings -->
+    <string name="text_accept">Accept</string>
+    <string name="text_decline">Decline</string>
+    <string name="text_hang_up">Hang Up</string>
+    <string name="text_incoming_call">Incoming Call</string>
+    <string name="text_callback">Call Back</string>
+    <string name="text_missed_call">Missed Call</string>
 </resources>

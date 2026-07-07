@@ -110,6 +110,7 @@ class _LanguageSelectionScreenState extends State<LanguageSelectionScreen>
     final size = MediaQuery.of(context).size;
 
     return Scaffold(
+      resizeToAvoidBottomInset: true,
       body: Stack(
         children: [
           // ── Gradient background ──────────────────────────────────
@@ -150,8 +151,10 @@ class _LanguageSelectionScreenState extends State<LanguageSelectionScreen>
 
           // ── Content ──────────────────────────────────────────────
           SafeArea(
-            child: Column(
-              children: [
+            child: SingleChildScrollView(
+              child: Column(
+                children: [
+              
                 // App bar area
                 Padding(
                   padding: const EdgeInsets.fromLTRB(24, 12, 24, 0),
@@ -246,7 +249,7 @@ class _LanguageSelectionScreenState extends State<LanguageSelectionScreen>
                   ),
                 ),
 
-                const Spacer(),
+                const SizedBox(height: 40),
 
                 // ── Language cards ─────────────────────────────────
                 Padding(
@@ -405,6 +408,7 @@ class _LanguageSelectionScreenState extends State<LanguageSelectionScreen>
 
                 const SizedBox(height: 32),
               ],
+            ),
             ),
           ),
         ],
