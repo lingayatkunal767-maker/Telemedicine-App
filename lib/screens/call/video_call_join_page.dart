@@ -156,26 +156,29 @@ class _VideoCallJoinPageState extends State<VideoCallJoinPage> {
                                 : Colors.transparent,
                             borderRadius: BorderRadius.circular(10),
                           ),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(
-                                Icons.videocam,
-                                color: _isVideoCall
-                                    ? Colors.white
-                                    : Colors.grey[700],
-                              ),
-                              const SizedBox(width: 8),
-                              Text(
-                                'Video Consultation',
-                                style: TextStyle(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  Icons.videocam,
                                   color: _isVideoCall
                                       ? Colors.white
                                       : Colors.grey[700],
-                                  fontWeight: FontWeight.bold,
                                 ),
-                              ),
-                            ],
+                                const SizedBox(width: 8),
+                                Text(
+                                  'Video Consultation',
+                                  style: TextStyle(
+                                    color: _isVideoCall
+                                        ? Colors.white
+                                        : Colors.grey[700],
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ),
@@ -191,26 +194,29 @@ class _VideoCallJoinPageState extends State<VideoCallJoinPage> {
                                 : Colors.transparent,
                             borderRadius: BorderRadius.circular(10),
                           ),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(
-                                Icons.phone,
-                                color: !_isVideoCall
-                                    ? Colors.white
-                                    : Colors.grey[700],
-                              ),
-                              const SizedBox(width: 8),
-                              Text(
-                                'Voice Consultation',
-                                style: TextStyle(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  Icons.phone,
                                   color: !_isVideoCall
                                       ? Colors.white
                                       : Colors.grey[700],
-                                  fontWeight: FontWeight.bold,
                                 ),
-                              ),
-                            ],
+                                const SizedBox(width: 8),
+                                Text(
+                                  'Voice Consultation',
+                                  style: TextStyle(
+                                    color: !_isVideoCall
+                                        ? Colors.white
+                                        : Colors.grey[700],
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ),
