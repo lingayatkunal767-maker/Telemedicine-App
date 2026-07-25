@@ -284,7 +284,7 @@ class _AiSymptomCheckerScreenState extends State<AiSymptomCheckerScreen> {
               mainAxisAlignment: MainAxisAlignment.spaceEvenly,
               children: [
                 _buildNavItem(Icons.home_rounded, 'Home', () => Navigator.pop(context)),
-                _buildNavItem(Icons.medical_services_outlined, 'AiCheck', () {}),
+                _buildNavItem(Icons.medical_services_outlined, 'AI Health\nAssistant', () {}),
                 const SizedBox(width: 40), // Space for FAB
                 _buildNavItem(Icons.calendar_month_rounded, 'Consult', () {}),
                 _buildNavItem(Icons.menu_rounded, 'More', () {}),

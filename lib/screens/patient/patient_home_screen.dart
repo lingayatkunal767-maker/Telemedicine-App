@@ -9,6 +9,8 @@ import 'package:flutter_application_1/screens/call/ai_call/ai_call_screen.dart';
 import 'package:flutter_application_1/screens/doctor/appointment_screen.dart';
 import 'package:flutter_application_1/screens/patient/nearby_pharmacies_screen.dart';
 import 'package:flutter_application_1/screens/call/video_call_join_page.dart';
+import 'package:flutter_application_1/screens/patient/ai_symptom_checker_screen.dart';
+import 'package:flutter_application_1/screens/patient/health_records_screen.dart';
 
 class PatientHomeScreen extends StatefulWidget {
   const PatientHomeScreen({super.key});
@@ -291,7 +293,7 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
         icon: Icons.psychology_rounded,
         iconBg: const Color(0xFFF3E8FF),
         iconColor: const Color(0xFF9B59B6),
-        label: s.aiChecker,
+        label: 'AI Health\nAssistant',
       ),
       _ServiceItem(
         icon: Icons.folder_shared_rounded,
@@ -612,6 +614,15 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
             ),
           );
         }
+        // AI Symptom Checker tile
+        else if (item.icon == Icons.psychology_rounded) {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => const AiSymptomCheckerScreen(),
+            ),
+          );
+        }
         // Video Consultation tile
         else if (item.icon == Icons.video_call_rounded) {
           _testVideoCall();
@@ -622,6 +633,15 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
             context,
             MaterialPageRoute(
               builder: (_) => const NearbyPharmaciesScreen(),
+            ),
+          );
+        }
+        // Health Records tile
+        else if (item.icon == Icons.folder_shared_rounded) {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => const HealthRecordsScreen(),
             ),
           );
         } else {
@@ -965,6 +985,14 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
                   label: _s.aiSymptomChecker,
                   color: const Color(0xFF9B59B6),
                   bgColor: const Color(0xFFF3E8FF),
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const AiSymptomCheckerScreen(),
+                      ),
+                    );
+                  },
                 ),
               ),
               const SizedBox(width: 10),
@@ -983,6 +1011,14 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
                   label: _s.healthRecords,
                   color: const Color(0xFF4A90D9),
                   bgColor: const Color(0xFFE8F3FF),
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const HealthRecordsScreen(),
+                      ),
+                    );
+                  },
                 ),
               ),
             ],
@@ -1040,9 +1076,10 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
     required String label,
     required Color color,
     required Color bgColor,
+    VoidCallback? onTap,
   }) {
     return GestureDetector(
-      onTap: () => _snack('${label.replaceAll('\n', ' ')} coming soon'),
+      onTap: onTap ?? () => _snack('${label.replaceAll('\n', ' ')} coming soon'),
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 8),
         decoration: BoxDecoration(
