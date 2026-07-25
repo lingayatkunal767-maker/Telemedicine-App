@@ -55,6 +55,7 @@ dependencies:
   flutter_dotenv: ^6.0.0
   # Video Calling (Zegocloud removed for build performance)
   crypto: ^3.0.3
+  zego_uikit_prebuilt_call: ^4.22.2
 
 dev_dependencies:
   flutter_test:
