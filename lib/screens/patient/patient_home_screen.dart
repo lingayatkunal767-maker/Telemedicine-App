@@ -611,6 +611,19 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
               transitionDuration: const Duration(milliseconds: 400),
             ),
           );
+        }
+        // Video Consultation tile
+        else if (item.icon == Icons.video_call_rounded) {
+          _testVideoCall();
+        }
+        // Pharmacy Service tile
+        else if (item.icon == Icons.local_pharmacy_rounded) {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => const NearbyPharmaciesScreen(),
+            ),
+          );
         } else {
           _snack('${item.label} — ${_s.comingSoon}');
         }
@@ -974,107 +987,8 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
               ),
             ],
           ),
-          const SizedBox(height: 10),
-          // Video Call Test Button
-          Row(
-            children: [
-              Expanded(
-                child: GestureDetector(
-                  onTap: _testVideoCall,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [Color(0xFF38C9AC), Color(0xFF157A70)],
-                      ),
-                      borderRadius: BorderRadius.circular(16),
-                      boxShadow: [
-                        BoxShadow(
-                          color: const Color(0xFF38C9AC).withOpacity(0.3),
-                          blurRadius: 12,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Icon(
-                          Icons.video_call_rounded,
-                          color: Colors.white,
-                          size: 22,
-                        ),
-                        const SizedBox(width: 10),
-                        Text(
-                          'Video Consultation',
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 15,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 0.3,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          // Nearby Pharmacies Button
-          Row(
-            children: [
-              Expanded(
-                child: GestureDetector(
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => const NearbyPharmaciesScreen(),
-                      ),
-                    );
-                  },
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [Color(0xFF4A90D9), Color(0xFF1565C0)],
-                      ),
-                      borderRadius: BorderRadius.circular(16),
-                      boxShadow: [
-                        BoxShadow(
-                          color: const Color(0xFF4A90D9).withOpacity(0.3),
-                          blurRadius: 12,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Icon(
-                          Icons.local_pharmacy_rounded,
-                          color: Colors.white,
-                          size: 22,
-                        ),
-                        const SizedBox(width: 10),
-                        Text(
-                          'Nearby Pharmacies',
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 15,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 0.3,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
+
+
           const SizedBox(height: 10),
           GestureDetector(
             onTap: () => _snack('Emergency services coming soon'),
