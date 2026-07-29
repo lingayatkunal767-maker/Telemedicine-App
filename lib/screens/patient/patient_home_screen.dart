@@ -632,11 +632,7 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
           Navigator.push(
             context,
             MaterialPageRoute(
-<<<<<<< Updated upstream
-              builder: (_) => const NearbyPharmaciesScreen(),
-=======
               builder: (_) => const PharmacyDashboardScreen(),
->>>>>>> Stashed changes
             ),
           );
         }
