@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_application_1/services/local_db_service.dart';
 import 'package:flutter_application_1/screens/patient/book_appointment_screen.dart';
 import 'package:flutter_application_1/screens/patient/patient_profile_screen.dart';
 import 'package:flutter_application_1/screens/patient/patient_home_screen.dart';
@@ -32,7 +33,7 @@ class _AppointmentScreenState extends State<AppointmentScreen> {
     'Dermatology',
   ];
 
-  final _doctors = [
+  List<Map<String, dynamic>> _doctors = [
     {
       'name': 'Dr. R. D. Sharma',
       'specialty': 'General Physician',
@@ -66,6 +67,30 @@ class _AppointmentScreenState extends State<AppointmentScreen> {
       'hospital': 'Civil Hospital, Nagpur',
     },
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadSchedules();
+  }
+
+  Future<void> _loadSchedules() async {
+    final schedules = await LocalDbService.getDoctorSchedules();
+    if (mounted) {
+      setState(() {
+        for (var s in schedules) {
+          _doctors.insert(0, {
+            'name': s.doctorName,
+            'specialty': s.specialty,
+            'slots': '${s.date} ${s.timeSlot}',
+            'status': 'Available',
+            'available': true,
+            'hospital': '${s.clinicInfo}, ${s.city}',
+          });
+        }
+      });
+    }
+  }
 
   @override
   void dispose() {

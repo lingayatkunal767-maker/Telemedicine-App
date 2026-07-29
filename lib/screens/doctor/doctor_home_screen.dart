@@ -7,6 +7,7 @@ import 'package:flutter_application_1/services/local_db_service.dart';
 import 'package:flutter_application_1/services/video_call_service.dart';
 
 import 'package:flutter_application_1/screens/auth/login_screen.dart';
+import 'package:flutter_application_1/screens/doctor/schedule_management_screen.dart';
 
 class DoctorHomeScreen extends StatefulWidget {
   const DoctorHomeScreen({super.key});
@@ -846,6 +847,13 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen>
       onTap: () {
         if (item.label.contains('Video')) {
           _startVideoConsultation();
+        } else if (item.label.contains('Schedule')) {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => const ScheduleManagementScreen(),
+            ),
+          );
         } else {
           _snack('${item.label.replaceAll('\n', ' ')} — coming soon');
         }
