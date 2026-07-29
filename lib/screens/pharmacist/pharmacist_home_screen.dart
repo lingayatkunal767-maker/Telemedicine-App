@@ -9,18 +9,13 @@ class PharmacistHomeScreen extends StatefulWidget {
 }
 
 class _PharmacistHomeScreenState extends State<PharmacistHomeScreen> {
-  static const _teal = Color(0xFF3ECFBA);
+  static const _navy = Color(0xFF023B56);
+  static const _teal = Color(0xFF38C9AC);
   static const _bg = Color(0xFFF4F7FA);
   static const _textDark = Color(0xFF1A2E35);
   static const _textGrey = Color(0xFF8A9EAA);
 
-  final _searchController = TextEditingController();
-
-  @override
-  void dispose() {
-    _searchController.dispose();
-    super.dispose();
-  }
+  int _navIndex = 0;
 
   void _logout() {
     Navigator.pushReplacement(
@@ -33,7 +28,7 @@ class _PharmacistHomeScreenState extends State<PharmacistHomeScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(msg),
-        backgroundColor: const Color(0xFF1B3A5C),
+        backgroundColor: _navy,
         behavior: SnackBarBehavior.floating,
       ),
     );
@@ -43,23 +38,31 @@ class _PharmacistHomeScreenState extends State<PharmacistHomeScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: _bg,
-      body: Column(
+      body: Stack(
         children: [
-          _buildHeader(context),
-          Expanded(
+          // Main Scrollable Content
+          Positioned.fill(
             child: SingleChildScrollView(
               physics: const BouncingScrollPhysics(),
+              padding: const EdgeInsets.only(bottom: 120), // padding for bottom nav
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _buildSearchBar(),
-                  _buildStatsRow(),
-                  _buildServicesSection(),
-                  _buildRecentOrders(),
-                  const SizedBox(height: 24),
+                  _buildHeader(context),
+                  _buildOurServices(),
+                  _buildStockAlert(),
+                  _buildRequests(),
                 ],
               ),
             ),
+          ),
+          
+          // Custom Bottom Navigation Bar
+          Positioned(
+            left: 20,
+            right: 20,
+            bottom: 24,
+            child: _buildBottomNav(),
           ),
         ],
       ),
@@ -67,438 +70,518 @@ class _PharmacistHomeScreenState extends State<PharmacistHomeScreen> {
   }
 
   Widget _buildHeader(BuildContext context) {
-    final top = MediaQuery.of(context).padding.top;
-    return Container(
-      width: double.infinity,
-      padding: EdgeInsets.fromLTRB(20, top + 16, 20, 24),
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.only(
-          bottomLeft: Radius.circular(30),
-          bottomRight: Radius.circular(30),
+    final topPadding = MediaQuery.of(context).padding.top;
+    return ClipPath(
+      clipper: _HeaderClipper(),
+      child: Container(
+        height: 380 + topPadding,
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            colors: [Color(0xFF4DD9C0), Color(0xFFC4EAEA)],
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+          ),
         ),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Row(
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(20, topPadding + 16, 20, 0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              Container(
-                width: 50,
-                height: 50,
-                decoration: BoxDecoration(
-                  color: _teal.withOpacity(0.1),
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(
-                  Icons.local_pharmacy_rounded,
-                  color: _teal,
-                  size: 28,
-                ),
-              ),
-              const SizedBox(width: 16),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: const [
-                  Text(
-                    'Welcome back,',
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: _textGrey,
-                      fontWeight: FontWeight.w600,
+              Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  // Notification Bell
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: const BoxDecoration(
+                      color: Colors.white,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        const Icon(Icons.notifications_none_rounded, color: _navy, size: 24),
+                        Positioned(
+                          right: 12,
+                          top: 12,
+                          child: Container(
+                            width: 8,
+                            height: 8,
+                            decoration: const BoxDecoration(
+                              color: _teal,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                        )
+                      ],
                     ),
                   ),
-                  SizedBox(height: 2),
-                  Text(
-                    'Pharmacist',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w800,
-                      color: _textDark,
+                  const SizedBox(width: 12),
+                  // User Profile
+                  GestureDetector(
+                    onTap: _logout,
+                    child: Container(
+                      width: 44,
+                      height: 44,
+                      decoration: const BoxDecoration(
+                        color: _navy,
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(Icons.person_outline_rounded, color: Colors.white, size: 22),
                     ),
                   ),
                 ],
               ),
+              const SizedBox(height: 20),
+              // Placeholder for the "Online Pharmacy" Illustration
+              Center(
+                child: _buildIllustration(),
+              ),
             ],
           ),
-          IconButton(
-            icon: const Icon(Icons.logout_rounded, color: _textGrey),
-            onPressed: _logout,
-            tooltip: 'Logout',
-          )
-        ],
+        ),
       ),
     );
   }
 
-  Widget _buildSearchBar() {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
+  Widget _buildIllustration() {
+    return SizedBox(
+      height: 220,
+      width: double.infinity,
+      child: Image.asset(
+        'assets/images/pharma_hero.png',
+        fit: BoxFit.contain,
+        errorBuilder: (context, error, stack) => _buildFallbackIllustration(),
+      ),
+    );
+  }
+
+  Widget _buildFallbackIllustration() {
+    return Center(
       child: Container(
+        width: 220,
+        height: 160,
+        padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.04),
-              blurRadius: 15,
-              offset: const Offset(0, 4),
-            )
+          color: Colors.white.withOpacity(0.8),
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: const Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.local_pharmacy_rounded, size: 60, color: _navy),
+            SizedBox(height: 12),
+            Text(
+              'ONLINE\nPHARMACY',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w900,
+                color: _navy,
+                letterSpacing: 1.2,
+              ),
+            ),
           ],
         ),
-        child: TextField(
-          controller: _searchController,
-          decoration: InputDecoration(
-            hintText: 'Search medicines or patients...',
-            hintStyle: const TextStyle(
-              color: _textGrey,
-              fontSize: 14,
-            ),
-            prefixIcon: const Icon(
-              Icons.search_rounded,
-              color: _textGrey,
-              size: 20,
-            ),
-            border: InputBorder.none,
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 16,
-              vertical: 16,
-            ),
-          ),
-        ),
       ),
     );
   }
 
-  Widget _buildStatsRow() {
+  Widget _buildOurServices() {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
-      child: Row(
-        children: [
-          Expanded(
-            child: _StatCard(
-              title: 'Pending\nOrders',
-              count: '12',
-              icon: Icons.receipt_long_rounded,
-              color: const Color(0xFFF5A623),
-              bgColor: const Color(0xFFFFF3E0),
-            ),
-          ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: _StatCard(
-              title: 'Low Stock\nItems',
-              count: '4',
-              icon: Icons.warning_amber_rounded,
-              color: const Color(0xFFE57373),
-              bgColor: const Color(0xFFFFEBEE),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildServicesSection() {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 28, 20, 0),
+      padding: const EdgeInsets.fromLTRB(20, 0, 0, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text(
-            'Pharmacy Services',
+            'Our Services',
             style: TextStyle(
-              fontSize: 16,
+              fontSize: 20,
               fontWeight: FontWeight.w800,
               color: _textDark,
             ),
           ),
           const SizedBox(height: 16),
-          GridView.count(
-            crossAxisCount: 2,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            mainAxisSpacing: 16,
-            crossAxisSpacing: 16,
-            childAspectRatio: 0.9,
-            children: [
-              _SvcCard(
-                icon: Icons.medical_information_rounded,
-                title: 'Review\nPrescriptions',
-                bgColor: const Color(0xFFE8F3FF),
-                iconColor: const Color(0xFF4A90D9),
-                onTap: () => _snack('Review Prescriptions — coming soon'),
-              ),
-              _SvcCard(
-                icon: Icons.inventory_2_rounded,
-                title: 'Inventory\nManagement',
-                bgColor: const Color(0xFFE8F8F5),
-                iconColor: _teal,
-                onTap: () => _snack('Inventory — coming soon'),
-              ),
-              _SvcCard(
-                icon: Icons.local_shipping_rounded,
-                title: 'Dispatch\nOrders',
-                bgColor: const Color(0xFFF3E8FF),
-                iconColor: const Color(0xFF9B59B6),
-                onTap: () => _snack('Dispatch Orders — coming soon'),
-              ),
-              _SvcCard(
-                icon: Icons.history_rounded,
-                title: 'Order\nHistory',
-                bgColor: const Color(0xFFFFE8F4),
-                iconColor: const Color(0xFFE84393),
-                onTap: () => _snack('Order History — coming soon'),
-              ),
-            ],
-          )
+          SizedBox(
+            height: 160,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              physics: const BouncingScrollPhysics(),
+              children: [
+                _buildServiceCard(
+                  'Book\nAppointments',
+                  'Check Availability And Book Offline Or Online Consultation',
+                  Icons.medical_services_outlined,
+                ),
+                const SizedBox(width: 12),
+                _buildServiceCard(
+                  'Availability',
+                  'Check Medicines Availability Status Instantly',
+                  Icons.storefront_outlined,
+                ),
+                const SizedBox(width: 12),
+                _buildServiceCard(
+                  'Call Services',
+                  'Provides All Services Through Phone Call Without Internet',
+                  null, // Text-only focus for the third card
+                ),
+                const SizedBox(width: 20),
+              ],
+            ),
+          ),
         ],
       ),
     );
   }
 
-  Widget _buildRecentOrders() {
-    final mockOrders = [
-      {'id': '#ORD-892', 'patient': 'John Doe', 'status': 'Pending', 'time': '10 mins ago'},
-      {'id': '#ORD-891', 'patient': 'Anita Smith', 'status': 'Processing', 'time': '35 mins ago'},
-    ];
+  Widget _buildServiceCard(String title, String desc, IconData? icon) {
+    return GestureDetector(
+      onTap: () => _snack('$title — Coming Soon'),
+      child: Container(
+        width: 150,
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: _teal, width: 1.2),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (icon != null) ...[
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFE8F3FF),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(icon, color: _navy, size: 24),
+              ),
+              const Spacer(),
+            ] else
+              const Spacer(),
+            Text(
+              title,
+              style: const TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w800,
+                color: _textDark,
+                height: 1.2,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              desc,
+              style: const TextStyle(
+                fontSize: 9.5,
+                color: _textGrey,
+                height: 1.3,
+              ),
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 
+  Widget _buildStockAlert() {
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 28, 20, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: const [
+              Icon(Icons.error_outline_rounded, color: _textDark, size: 24),
+              SizedBox(width: 8),
               Text(
-                'Recent Orders',
+                'Stock Alert',
                 style: TextStyle(
-                  fontSize: 16,
+                  fontSize: 20,
                   fontWeight: FontWeight.w800,
                   color: _textDark,
                 ),
               ),
-              Text(
-                'See All',
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  color: _teal,
-                ),
-              ),
             ],
           ),
-          const SizedBox(height: 12),
-          ...mockOrders.map((order) {
-            return Container(
-              margin: const EdgeInsets.only(bottom: 12),
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(16),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.03),
-                    blurRadius: 10,
-                    offset: const Offset(0, 4),
-                  )
-                ],
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFF4F7FA),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: const Icon(
-                      Icons.receipt_rounded,
-                      color: _textGrey,
-                      size: 20,
-                    ),
+          const SizedBox(height: 16),
+          Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(20),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.04),
+                  blurRadius: 20,
+                  offset: const Offset(0, 8),
+                )
+              ],
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Multivitamin Tablets (Supradyn)',
+                  style: TextStyle(
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w800,
+                    color: _textDark,
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
+                      children: const [
+                        Text('Qty: 0', style: TextStyle(fontSize: 13, color: _textGrey)),
+                        SizedBox(height: 4),
+                        Text('Exp: 02/2025', style: TextStyle(fontSize: 13, color: _textGrey)),
+                      ],
+                    ),
+                    Row(
                       children: [
-                        Text(
-                          order['patient']!,
-                          style: const TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w700,
-                            color: _textDark,
+                        Container(
+                          width: 10,
+                          height: 10,
+                          decoration: const BoxDecoration(
+                            color: Color(0xFFD32F2F),
+                            shape: BoxShape.circle,
                           ),
                         ),
-                        const SizedBox(height: 4),
-                        Text(
-                          '${order['id']} • ${order['time']}',
-                          style: const TextStyle(
-                            fontSize: 12,
+                        const SizedBox(width: 6),
+                        const Text(
+                          'Out of Stock',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
                             color: _textGrey,
                           ),
                         ),
                       ],
                     ),
-                  ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: order['status'] == 'Pending' 
-                          ? const Color(0xFFFFF3E0) 
-                          : const Color(0xFFE8F3FF),
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Text(
-                      order['status']!,
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        color: order['status'] == 'Pending'
-                            ? const Color(0xFFF5A623)
-                            : const Color(0xFF4A90D9),
-                      ),
-                    ),
-                  )
-                ],
-              ),
-            );
-          }).toList(),
-        ],
-      ),
-    );
-  }
-}
-
-class _StatCard extends StatelessWidget {
-  final String title;
-  final String count;
-  final IconData icon;
-  final Color color;
-  final Color bgColor;
-
-  const _StatCard({
-    required this.title,
-    required this.count,
-    required this.icon,
-    required this.color,
-    required this.bgColor,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.04),
-            blurRadius: 15,
-            offset: const Offset(0, 4),
+                  ],
+                )
+              ],
+            ),
           )
         ],
       ),
+    );
+  }
+
+  Widget _buildRequests() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 28, 20, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          Row(
+            children: const [
+              Icon(Icons.person_outline_rounded, color: _teal, size: 24),
+              SizedBox(width: 8),
+              Text(
+                'Requests',
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w800,
+                  color: _textDark,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
           Container(
-            padding: const EdgeInsets.all(8),
+            padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
-              color: bgColor,
-              borderRadius: BorderRadius.circular(10),
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(20),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.04),
+                  blurRadius: 20,
+                  offset: const Offset(0, 8),
+                )
+              ],
             ),
-            child: Icon(icon, color: color, size: 20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Ramesh Kumar',
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                    color: _textDark,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                _reqRow('Medicine:', 'Paracetamol 500mg (1 Strip)'),
+                const SizedBox(height: 4),
+                _reqRow('Requested:', '22 Sept'),
+                const SizedBox(height: 4),
+                _reqRow('Location:', 'Rampur Village'),
+              ],
+            ),
+          )
+        ],
+      ),
+    );
+  }
+
+  Widget _reqRow(String label, String value) {
+    return Row(
+      children: [
+        Text(
+          label,
+          style: const TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w700,
+            color: _textGrey,
           ),
-          const SizedBox(height: 12),
-          Text(
-            count,
-            style: const TextStyle(
-              fontSize: 22,
-              fontWeight: FontWeight.w800,
-              color: Color(0xFF1A2E35),
+        ),
+        const SizedBox(width: 6),
+        Text(
+          value,
+          style: const TextStyle(
+            fontSize: 12,
+            color: _textGrey,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildBottomNav() {
+    return SizedBox(
+      height: 80,
+      child: Stack(
+        clipBehavior: Clip.none,
+        alignment: Alignment.bottomCenter,
+        children: [
+          // Background Bar
+          Container(
+            height: 70,
+            decoration: BoxDecoration(
+              color: _navy,
+              borderRadius: BorderRadius.circular(35),
+              boxShadow: [
+                BoxShadow(
+                  color: _navy.withOpacity(0.3),
+                  blurRadius: 20,
+                  offset: const Offset(0, 10),
+                )
+              ],
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              children: [
+                _navItem(Icons.home_rounded, 'Home', 0),
+                _navItem(Icons.headset_mic_outlined, 'Stock', 1),
+                const SizedBox(width: 50), // Space for floating mic
+                _navItem(Icons.receipt_long_rounded, 'Requests', 2),
+                _navItem(Icons.document_scanner_outlined, 'Scanner', 3),
+              ],
             ),
           ),
-          const SizedBox(height: 4),
-          Text(
-            title,
-            style: const TextStyle(
-              fontSize: 12,
-              color: Color(0xFF8A9EAA),
-              height: 1.2,
+          // Floating Action Button (Mic)
+          Positioned(
+            top: -10,
+            child: GestureDetector(
+              onTap: () => _snack('Voice Assistant — Coming Soon'),
+              child: Container(
+                width: 64,
+                height: 64,
+                decoration: BoxDecoration(
+                  color: _teal,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: _bg, width: 4),
+                  boxShadow: [
+                    BoxShadow(
+                      color: _teal.withOpacity(0.4),
+                      blurRadius: 15,
+                      offset: const Offset(0, 5),
+                    )
+                  ],
+                ),
+                child: const Icon(
+                  Icons.mic_none_rounded,
+                  color: Colors.white,
+                  size: 28,
+                ),
+              ),
             ),
           ),
         ],
       ),
     );
   }
-}
 
-class _SvcCard extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final Color bgColor;
-  final Color iconColor;
-  final VoidCallback onTap;
-
-  const _SvcCard({
-    required this.icon,
-    required this.title,
-    required this.bgColor,
-    required this.iconColor,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
+  Widget _navItem(IconData icon, String label, int index) {
+    final isActive = _navIndex == index;
     return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(20),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.04),
-              blurRadius: 15,
-              offset: const Offset(0, 4),
-            )
-          ],
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              width: 54,
-              height: 54,
-              decoration: BoxDecoration(
-                color: bgColor,
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                icon,
-                color: iconColor,
-                size: 26,
-              ),
+      onTap: () {
+        setState(() => _navIndex = index);
+      },
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(
+            icon,
+            color: isActive ? _teal : Colors.white70,
+            size: 24,
+          ),
+          const SizedBox(height: 4),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 10,
+              fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
+              color: isActive ? _teal : Colors.white70,
             ),
-            const SizedBox(height: 16),
-            Text(
-              title,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontSize: 13.5,
-                fontWeight: FontWeight.w700,
-                color: Color(0xFF1A2E35),
-                height: 1.2,
-              ),
-            ),
-          ],
-        ),
+          )
+        ],
       ),
     );
   }
+}
+
+// Custom Clipper for the Wave Header
+class _HeaderClipper extends CustomClipper<Path> {
+  @override
+  Path getClip(Size size) {
+    final path = Path();
+    path.lineTo(0, size.height - 40);
+
+    // Creates a smooth wave effect
+    final firstControlPoint = Offset(size.width / 4, size.height);
+    final firstEndPoint = Offset(size.width / 2, size.height - 30);
+    path.quadraticBezierTo(
+      firstControlPoint.dx,
+      firstControlPoint.dy,
+      firstEndPoint.dx,
+      firstEndPoint.dy,
+    );
+
+    final secondControlPoint = Offset(size.width * 3 / 4, size.height - 60);
+    final secondEndPoint = Offset(size.width, size.height - 20);
+    path.quadraticBezierTo(
+      secondControlPoint.dx,
+      secondControlPoint.dy,
+      secondEndPoint.dx,
+      secondEndPoint.dy,
+    );
+
+    path.lineTo(size.width, 0);
+    path.close();
+    return path;
+  }
+
+  @override
+  bool shouldReclip(CustomClipper<Path> oldClipper) => false;
 }
