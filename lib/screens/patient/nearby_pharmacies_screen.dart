@@ -276,6 +276,7 @@ class _NearbyPharmaciesScreenState extends State<NearbyPharmaciesScreen> {
   Widget _buildBody() {
     if (_isLoading) {
       return const Center(
+        key: ValueKey('loading'),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
@@ -289,6 +290,7 @@ class _NearbyPharmaciesScreenState extends State<NearbyPharmaciesScreen> {
 
     if (_errorMessage != null) {
       return Center(
+        key: const ValueKey('error'),
         child: Padding(
           padding: const EdgeInsets.all(24.0),
           child: Column(
@@ -323,6 +325,7 @@ class _NearbyPharmaciesScreenState extends State<NearbyPharmaciesScreen> {
 
     if (_pharmacies.isEmpty) {
       return Center(
+        key: const ValueKey('empty'),
         child: Padding(
           padding: const EdgeInsets.all(24.0),
           child: Column(

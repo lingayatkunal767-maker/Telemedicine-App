@@ -272,6 +272,15 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen>
     );
     return Scaffold(
       backgroundColor: _bg,
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: _showCreateRecordDialog,
+        backgroundColor: _teal,
+        icon: const Icon(Icons.note_add_rounded, color: Colors.white),
+        label: const Text(
+          'Health Record',
+          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+        ),
+      ),
       body: Column(
         children: [
           _buildHeader(context),
@@ -1159,6 +1168,118 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen>
           ),
         ],
       ),
+    );
+  }
+
+  void _showCreateRecordDialog() {
+    final patientNameCtrl = TextEditingController();
+    final diagnosisCtrl = TextEditingController();
+    final prescriptionCtrl = TextEditingController();
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (context) {
+        return Padding(
+          padding: EdgeInsets.only(
+            left: 24,
+            right: 24,
+            top: 24,
+            bottom: MediaQuery.of(context).viewInsets.bottom + 24,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Create Health Record',
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w800,
+                  color: Color(0xFF1A2E35),
+                ),
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                controller: patientNameCtrl,
+                decoration: InputDecoration(
+                  labelText: 'Patient Name',
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: diagnosisCtrl,
+                maxLines: 2,
+                decoration: InputDecoration(
+                  labelText: 'Diagnosis',
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: prescriptionCtrl,
+                maxLines: 2,
+                decoration: InputDecoration(
+                  labelText: 'Prescription',
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 24),
+              SizedBox(
+                width: double.infinity,
+                height: 50,
+                child: ElevatedButton(
+                  onPressed: () async {
+                    if (patientNameCtrl.text.isEmpty ||
+                        diagnosisCtrl.text.isEmpty) {
+                      _snack('Please fill required fields');
+                      return;
+                    }
+                    final record = HealthRecord(
+                      doctorName: _doctorName,
+                      date: _todayStr(),
+                      diagnosis: diagnosisCtrl.text,
+                      prescription: prescriptionCtrl.text,
+                      patientName: patientNameCtrl.text,
+                      createdAt: DateTime.now().toIso8601String(),
+                    );
+                    await LocalDbService.saveHealthRecord(record);
+                    if (mounted) {
+                      Navigator.pop(context);
+                      _snack('Health record saved successfully');
+                    }
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: _teal,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  child: const Text(
+                    'Save Record',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

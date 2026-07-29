@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_application_1/screens/patient/book_appointment_screen.dart';
 import 'package:flutter_application_1/screens/patient/patient_profile_screen.dart';
+import 'package:flutter_application_1/screens/patient/patient_home_screen.dart';
+import 'package:flutter_application_1/screens/patient/ai_symptom_checker_screen.dart';
 
 class AppointmentScreen extends StatefulWidget {
   const AppointmentScreen({super.key});
@@ -490,6 +492,17 @@ class _AppointmentScreenState extends State<AppointmentScreen> {
             Navigator.push(
               context,
               MaterialPageRoute(builder: (_) => const PatientProfileScreen()),
+            );
+          } else if (index == 0) {
+            Navigator.pushAndRemoveUntil(
+              context,
+              MaterialPageRoute(builder: (_) => const PatientHomeScreen()),
+              (route) => false,
+            );
+          } else if (index == 1) {
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const AiSymptomCheckerScreen()),
             );
           } else {
             setState(() => _navIndex = index);
