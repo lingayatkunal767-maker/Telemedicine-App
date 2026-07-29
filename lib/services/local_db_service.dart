@@ -195,7 +195,21 @@ class LocalDbService {
   
   // Dummy lists for Web since sqflite is unsupported there
   static final List<CallRecord> _webCallRecords = [];
-  static final List<AppointmentRecord> _webAppointments = [];
+  static final List<AppointmentRecord> _webAppointments = [
+    AppointmentRecord(
+      id: 1,
+      doctorName: 'Dr. R. D. Sharma',
+      specialty: 'General Physician',
+      date: 'Today',
+      timeSlot: '9:00 - 12:00',
+      patientName: 'John Doe',
+      patientAge: '30',
+      gender: 'Male',
+      problem: 'Fever and Cough',
+      status: 'Confirmed',
+      createdAt: DateTime.now().toIso8601String(),
+    )
+  ];
   static final List<HealthRecord> _webHealthRecords = [];
   static final List<DoctorSchedule> _webDoctorSchedules = [];
 
@@ -377,6 +391,25 @@ class LocalDbService {
       limit: limit,
     );
     return rows.map(AppointmentRecord.fromMap).toList();
+  }
+
+  /// Updates an existing appointment.
+  static Future<int> updateAppointment(AppointmentRecord record) async {
+    if (kIsWeb) {
+      final index = _webAppointments.indexWhere((r) => r.id == record.id);
+      if (index != -1) {
+        _webAppointments[index] = record;
+        return 1;
+      }
+      return 0;
+    }
+    final db = await database;
+    return db.update(
+      'appointments',
+      record.toMap(),
+      where: 'id = ?',
+      whereArgs: [record.id],
+    );
   }
 
   /// Saves a health record.
