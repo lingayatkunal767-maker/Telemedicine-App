@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_application_1/screens/auth/login_screen.dart';
+import 'package:flutter_application_1/screens/pharmacist/pharmacist_profile_screen.dart';
 
 class PharmacistHomeScreen extends StatefulWidget {
   const PharmacistHomeScreen({super.key});
@@ -17,13 +18,6 @@ class _PharmacistHomeScreenState extends State<PharmacistHomeScreen> {
 
   int _navIndex = 0;
   final String _displayName = 'Pharmacist';
-
-  void _logout() {
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(builder: (_) => const LoginScreen()),
-    );
-  }
 
   void _snack(String msg) {
     ScaffoldMessenger.of(context).showSnackBar(
@@ -50,6 +44,8 @@ class _PharmacistHomeScreenState extends State<PharmacistHomeScreen> {
       body: Column(
         children: [
           _buildHeader(context),
+          // We use a Stack trick here or just Transform + padding to make it overlap
+          _buildQuickStatsDashboard(),
           Expanded(
             child: SingleChildScrollView(
               physics: const BouncingScrollPhysics(),
@@ -59,7 +55,7 @@ class _PharmacistHomeScreenState extends State<PharmacistHomeScreen> {
                   _buildServicesSection(),
                   _buildStockAlert(),
                   _buildRequests(),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 32),
                 ],
               ),
             ),
@@ -83,9 +79,16 @@ class _PharmacistHomeScreenState extends State<PharmacistHomeScreen> {
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.only(
-          bottomLeft: Radius.circular(28),
-          bottomRight: Radius.circular(28),
+          bottomLeft: Radius.circular(32),
+          bottomRight: Radius.circular(32),
         ),
+        boxShadow: [
+          BoxShadow(
+            color: Color(0x33157A70),
+            blurRadius: 20,
+            offset: Offset(0, 8),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -93,14 +96,19 @@ class _PharmacistHomeScreenState extends State<PharmacistHomeScreen> {
           Row(
             children: [
               GestureDetector(
-                onTap: _logout,
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const PharmacistProfileScreen()),
+                  );
+                },
                 child: Container(
-                  width: 44,
-                  height: 44,
+                  width: 46,
+                  height: 46,
                   decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.22),
+                    color: Colors.white.withOpacity(0.25),
                     shape: BoxShape.circle,
-                    border: Border.all(color: Colors.white38, width: 1.5),
+                    border: Border.all(color: Colors.white.withOpacity(0.4), width: 1.5),
                   ),
                   child: const Icon(
                     Icons.person_rounded,
@@ -109,25 +117,26 @@ class _PharmacistHomeScreenState extends State<PharmacistHomeScreen> {
                   ),
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 14),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'Good Morning',
+                    Text(
+                      'Good Morning,',
                       style: TextStyle(
-                        color: Colors.white70,
-                        fontSize: 12.5,
+                        color: Colors.white.withOpacity(0.85),
+                        fontSize: 13,
                         fontWeight: FontWeight.w500,
+                        letterSpacing: 0.3,
                       ),
                     ),
-                    const SizedBox(height: 1),
+                    const SizedBox(height: 2),
                     Text(
                       _displayName,
                       style: const TextStyle(
                         color: Colors.white,
-                        fontSize: 19,
+                        fontSize: 20,
                         fontWeight: FontWeight.w800,
                         letterSpacing: 0.2,
                       ),
@@ -138,8 +147,8 @@ class _PharmacistHomeScreenState extends State<PharmacistHomeScreen> {
               GestureDetector(
                 onTap: () => _snack('Notifications'),
                 child: Container(
-                  width: 42,
-                  height: 42,
+                  width: 44,
+                  height: 44,
                   decoration: BoxDecoration(
                     color: Colors.white.withOpacity(0.2),
                     shape: BoxShape.circle,
@@ -150,11 +159,11 @@ class _PharmacistHomeScreenState extends State<PharmacistHomeScreen> {
                       const Icon(
                         Icons.notifications_outlined,
                         color: Colors.white,
-                        size: 22,
+                        size: 24,
                       ),
                       Positioned(
-                        top: 9,
-                        right: 9,
+                        top: 10,
+                        right: 10,
                         child: Container(
                           width: 8,
                           height: 8,
@@ -170,28 +179,95 @@ class _PharmacistHomeScreenState extends State<PharmacistHomeScreen> {
               ),
             ],
           ),
+          const SizedBox(height: 24), // Add some extra space in the header for the overlap
         ],
       ),
+    );
+  }
+
+  // ── Quick Stats Dashboard ─────────────────────────────────────
+  Widget _buildQuickStatsDashboard() {
+    return Transform.translate(
+      offset: const Offset(0, -32),
+      child: Container(
+        margin: const EdgeInsets.symmetric(horizontal: 20),
+        padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 24),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(24),
+          boxShadow: [
+            BoxShadow(
+              color: const Color(0xFF157A70).withOpacity(0.12),
+              blurRadius: 24,
+              offset: const Offset(0, 8),
+            ),
+          ],
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceAround,
+          children: [
+            _statItem(Icons.pending_actions_rounded, 'Pending', '12', const Color(0xFF2D8CFF), const Color(0xFFE8F6FF)),
+            Container(width: 1, height: 40, color: Colors.grey.shade200),
+            _statItem(Icons.warning_rounded, 'Low Stock', '3', const Color(0xFFE74C3C), const Color(0xFFFFE8E8)),
+            Container(width: 1, height: 40, color: Colors.grey.shade200),
+            _statItem(Icons.check_circle_rounded, 'Completed', '28', const Color(0xFF34C759), const Color(0xFFE8FFEF)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _statItem(IconData icon, String label, String value, Color color, Color bgColor) {
+    return Column(
+      children: [
+        Container(
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            color: bgColor,
+            shape: BoxShape.circle,
+          ),
+          child: Icon(icon, color: color, size: 22),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          value,
+          style: const TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.w900,
+            color: _textDark,
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          label,
+          style: const TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.w600,
+            color: _textGrey,
+          ),
+        ),
+      ],
     );
   }
 
   // ── Services Section ──────────────────────────────────────────
   Widget _buildServicesSection() {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+      // The negative offset from QuickStats makes the spacing tight. We add extra top padding here.
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text(
             'Pharmacy Services',
             style: TextStyle(
-              fontSize: 17.5,
-              fontWeight: FontWeight.w800,
+              fontSize: 18,
+              fontWeight: FontWeight.w900,
               color: _textDark,
-              letterSpacing: 0.2,
+              letterSpacing: 0.3,
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 20),
           Wrap(
             spacing: 16,
             runSpacing: 16,
@@ -238,47 +314,54 @@ class _PharmacistHomeScreenState extends State<PharmacistHomeScreen> {
     required Color iconColor,
     required VoidCallback onTap,
   }) {
-    // Sized to exactly match patient screen styling (2 per row usually)
     final width = (MediaQuery.of(context).size.width - 40 - 16) / 2;
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        width: width,
-        padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 12),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(20),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.04),
-              blurRadius: 10,
-              offset: const Offset(0, 4),
-            ),
-          ],
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 52,
-              height: 52,
-              decoration: BoxDecoration(
-                color: iconBg,
-                shape: BoxShape.circle,
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(24),
+        splashColor: iconBg.withOpacity(0.5),
+        highlightColor: iconBg.withOpacity(0.3),
+        child: Container(
+          width: width,
+          padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 12),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: Colors.grey.shade100, width: 1.5),
+            boxShadow: [
+              BoxShadow(
+                color: const Color(0xFF8A9EAA).withOpacity(0.08),
+                blurRadius: 16,
+                offset: const Offset(0, 6),
               ),
-              child: Icon(icon, color: iconColor, size: 26),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              label,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontSize: 13.5,
-                fontWeight: FontWeight.w700,
-                color: _textDark,
+            ],
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 56,
+                height: 56,
+                decoration: BoxDecoration(
+                  color: iconBg,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(icon, color: iconColor, size: 28),
               ),
-            ),
-          ],
+              const SizedBox(height: 14),
+              Text(
+                label,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w800,
+                  color: _textDark,
+                  letterSpacing: 0.2,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -287,82 +370,108 @@ class _PharmacistHomeScreenState extends State<PharmacistHomeScreen> {
   // ── Stock Alert ───────────────────────────────────────────────
   Widget _buildStockAlert() {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Stock Alert',
-            style: TextStyle(
-              fontSize: 17.5,
-              fontWeight: FontWeight.w800,
-              color: _textDark,
-              letterSpacing: 0.2,
-            ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Text(
+                'Critical Alerts',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w900,
+                  color: _textDark,
+                  letterSpacing: 0.3,
+                ),
+              ),
+              Text(
+                'View All',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: _teal,
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 16),
           Container(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
+              gradient: const LinearGradient(
+                colors: [Color(0xFFFFF0F0), Color(0xFFFFFFFF)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: const Color(0xFFFFD6D6), width: 1.5),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.04),
-                  blurRadius: 8,
-                  offset: const Offset(0, 2),
+                  color: const Color(0xFFE74C3C).withOpacity(0.06),
+                  blurRadius: 12,
+                  offset: const Offset(0, 6),
                 ),
               ],
             ),
             child: Row(
               children: [
                 Container(
-                  width: 48,
-                  height: 48,
+                  width: 52,
+                  height: 52,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFFFE8E8),
-                    borderRadius: BorderRadius.circular(12),
+                    color: const Color(0xFFFFE1E1),
+                    borderRadius: BorderRadius.circular(16),
                   ),
-                  child: const Icon(Icons.warning_amber_rounded, color: Color(0xFFE74C3C)),
+                  child: const Icon(Icons.warning_amber_rounded, color: Color(0xFFE74C3C), size: 28),
                 ),
-                const SizedBox(width: 14),
+                const SizedBox(width: 16),
                 const Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Multivitamin Tablets (Supradyn)',
+                        'Multivitamin (Supradyn)',
                         style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
                           color: _textDark,
                         ),
                       ),
-                      SizedBox(height: 4),
+                      SizedBox(height: 6),
                       Text(
-                        'Qty: 0  •  Exp: 02/2025',
+                        'Quantity: 0  •  Exp: 02/2025',
                         style: TextStyle(
                           fontSize: 12.5,
-                          fontWeight: FontWeight.w500,
+                          fontWeight: FontWeight.w600,
                           color: _textGrey,
                         ),
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: 12),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFFFE8E8),
-                    borderRadius: BorderRadius.circular(20),
+                    color: const Color(0xFFE74C3C),
+                    borderRadius: BorderRadius.circular(24),
+                    boxShadow: [
+                      BoxShadow(
+                        color: const Color(0xFFE74C3C).withOpacity(0.3),
+                        blurRadius: 8,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
                   ),
                   child: const Text(
                     'Out of Stock',
                     style: TextStyle(
                       fontSize: 11,
-                      fontWeight: FontWeight.w800,
-                      color: Color(0xFFE74C3C),
+                      fontWeight: FontWeight.w900,
+                      color: Colors.white,
+                      letterSpacing: 0.3,
                     ),
                   ),
                 ),
@@ -381,26 +490,40 @@ class _PharmacistHomeScreenState extends State<PharmacistHomeScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Recent Requests',
-            style: TextStyle(
-              fontSize: 17.5,
-              fontWeight: FontWeight.w800,
-              color: _textDark,
-              letterSpacing: 0.2,
-            ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Text(
+                'Recent Requests',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w900,
+                  color: _textDark,
+                  letterSpacing: 0.3,
+                ),
+              ),
+              Text(
+                'View All',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: _teal,
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 16),
           Container(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
               color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(color: Colors.grey.shade100, width: 1.5),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.04),
-                  blurRadius: 8,
-                  offset: const Offset(0, 2),
+                  color: const Color(0xFF8A9EAA).withOpacity(0.08),
+                  blurRadius: 16,
+                  offset: const Offset(0, 6),
                 ),
               ],
             ),
@@ -409,69 +532,145 @@ class _PharmacistHomeScreenState extends State<PharmacistHomeScreen> {
               children: [
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    const Text(
-                      'Ramesh Kumar',
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                        color: _textDark,
-                      ),
+                    Row(
+                      children: [
+                        Container(
+                          width: 44,
+                          height: 44,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFE8F6FF),
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: const Center(
+                            child: Text(
+                              'RK',
+                              style: TextStyle(
+                                color: Color(0xFF2D8CFF),
+                                fontWeight: FontWeight.w900,
+                                fontSize: 16,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 14),
+                        const Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Ramesh Kumar',
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w900,
+                                color: _textDark,
+                                letterSpacing: 0.2,
+                              ),
+                            ),
+                            SizedBox(height: 2),
+                            Text(
+                              'Patient ID: #84920',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: _textGrey,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
                     ),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFE8F6FF),
+                        color: const Color(0xFFFFF4E5),
                         borderRadius: BorderRadius.circular(20),
                       ),
                       child: const Text(
                         'Pending',
                         style: TextStyle(
                           fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          color: Color(0xFF2D8CFF),
+                          fontWeight: FontWeight.w800,
+                          color: Color(0xFFFF9800),
+                          letterSpacing: 0.3,
                         ),
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 8),
-                const Text(
-                  'Medicine: Paracetamol 500mg (1 Strip)',
-                  style: TextStyle(fontSize: 13, color: _textDark, fontWeight: FontWeight.w500),
+                const SizedBox(height: 20),
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: _bg,
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: const Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Icon(Icons.medication_liquid_rounded, color: _teal, size: 18),
+                          SizedBox(width: 8),
+                          Text(
+                            'Paracetamol 500mg',
+                            style: TextStyle(fontSize: 14, color: _textDark, fontWeight: FontWeight.w800),
+                          ),
+                        ],
+                      ),
+                      SizedBox(height: 8),
+                      Row(
+                        children: [
+                          Icon(Icons.shopping_bag_outlined, color: _textGrey, size: 16),
+                          SizedBox(width: 10),
+                          Text(
+                            'Quantity: 1 Strip',
+                            style: TextStyle(fontSize: 13, color: _textGrey, fontWeight: FontWeight.w600),
+                          ),
+                        ],
+                      ),
+                      SizedBox(height: 6),
+                      Row(
+                        children: [
+                          Icon(Icons.location_on_outlined, color: _textGrey, size: 16),
+                          SizedBox(width: 10),
+                          Text(
+                            'Location: Rampur Village',
+                            style: TextStyle(fontSize: 13, color: _textGrey, fontWeight: FontWeight.w600),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
-                const SizedBox(height: 4),
-                const Text(
-                  'Requested: 22 Sept  •  Loc: Rampur Village',
-                  style: TextStyle(fontSize: 12.5, color: _textGrey),
-                ),
-                const SizedBox(height: 14),
+                const SizedBox(height: 20),
                 Row(
                   children: [
                     Expanded(
                       child: OutlinedButton(
-                        onPressed: () => _snack('Decline'),
+                        onPressed: () => _snack('Decline Request'),
                         style: OutlinedButton.styleFrom(
                           foregroundColor: const Color(0xFFE74C3C),
-                          side: const BorderSide(color: Color(0xFFE74C3C)),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          side: const BorderSide(color: Color(0xFFE74C3C), width: 1.5),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                          padding: const EdgeInsets.symmetric(vertical: 14),
                         ),
-                        child: const Text('Decline'),
+                        child: const Text('Decline', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
                       ),
                     ),
-                    const SizedBox(width: 12),
+                    const SizedBox(width: 14),
                     Expanded(
                       child: ElevatedButton(
-                        onPressed: () => _snack('Accept'),
+                        onPressed: () => _snack('Accept Request'),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: _teal,
                           foregroundColor: Colors.white,
-                          elevation: 0,
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          elevation: 4,
+                          shadowColor: _teal.withOpacity(0.4),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                          padding: const EdgeInsets.symmetric(vertical: 14),
                         ),
-                        child: const Text('Accept', style: TextStyle(fontWeight: FontWeight.w700)),
+                        child: const Text('Accept', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
                       ),
                     ),
                   ],
@@ -491,8 +690,8 @@ class _PharmacistHomeScreenState extends State<PharmacistHomeScreen> {
         color: Colors.white,
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.08),
-            blurRadius: 20,
+            color: Colors.black.withOpacity(0.06),
+            blurRadius: 24,
             offset: const Offset(0, -4),
           ),
         ],
@@ -500,45 +699,15 @@ class _PharmacistHomeScreenState extends State<PharmacistHomeScreen> {
       child: SafeArea(
         top: false,
         child: SizedBox(
-          height: 70,
+          height: 74,
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               _navItem(0, Icons.home_rounded, 'Home'),
               _navItem(1, Icons.inventory_2_outlined, 'Stock'),
-              Expanded(
-                child: Center(
-                  child: GestureDetector(
-                    onTap: () => _snack('Voice Assistant'),
-                    child: Container(
-                      width: 54,
-                      height: 54,
-                      decoration: BoxDecoration(
-                        gradient: const LinearGradient(
-                          colors: [Color(0xFF4ED8C6), Color(0xFF1B9A8E)],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                        ),
-                        shape: BoxShape.circle,
-                        boxShadow: [
-                          BoxShadow(
-                            color: _teal.withOpacity(0.4),
-                            blurRadius: 14,
-                            offset: const Offset(0, 4),
-                          ),
-                        ],
-                      ),
-                      child: const Icon(
-                        Icons.mic_rounded,
-                        color: Colors.white,
-                        size: 26,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              _navItem(3, Icons.request_page_outlined, 'Requests'),
-              _navItem(4, Icons.qr_code_scanner_rounded, 'Scanner'),
+              _navItem(2, Icons.request_page_outlined, 'Requests'),
+              _navItem(3, Icons.qr_code_scanner_rounded, 'Scanner'),
+              _navItem(4, Icons.person_outline_rounded, 'Profile'),
             ],
           ),
         ),
@@ -551,7 +720,14 @@ class _PharmacistHomeScreenState extends State<PharmacistHomeScreen> {
     return Expanded(
       child: GestureDetector(
         onTap: () {
-          setState(() => _navIndex = index);
+          if (index == 4) {
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const PharmacistProfileScreen()),
+            );
+          } else {
+            setState(() => _navIndex = index);
+          }
         },
         behavior: HitTestBehavior.opaque,
         child: Column(
@@ -559,20 +735,21 @@ class _PharmacistHomeScreenState extends State<PharmacistHomeScreen> {
           children: [
             Icon(
               icon,
-              size: 22,
+              size: 24,
               color: active ? _teal : const Color(0xFFBCC8D0),
             ),
-            const SizedBox(height: 3),
+            const SizedBox(height: 4),
             Text(
               label,
               textAlign: TextAlign.center,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontSize: 9.5,
-                fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+                fontSize: 10,
+                fontWeight: active ? FontWeight.w800 : FontWeight.w600,
                 color: active ? _teal : const Color(0xFFBCC8D0),
                 height: 1.2,
+                letterSpacing: 0.2,
               ),
             ),
           ],
