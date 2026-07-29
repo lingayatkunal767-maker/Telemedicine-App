@@ -31,6 +31,9 @@ class _ScheduleManagementScreenState extends State<ScheduleManagementScreen> {
   String _selectedCity = 'Nagpur';
   final _cities = ['Nagpur', 'Mumbai', 'Pune', 'Delhi', 'Bangalore'];
 
+  String _selectedPatient = 'Ritu Sharma';
+  final _patients = ['Ritu Sharma', 'Kunal', 'John Doe', 'Priya Patel'];
+
   String _selectedDate = 'Today';
   final _dates = ['Today', 'Tomorrow', 'Day after tomorrow'];
 
@@ -66,7 +69,23 @@ class _ScheduleManagementScreenState extends State<ScheduleManagementScreen> {
       city: _selectedCity,
     );
 
+    // Save doctor's availability
     await LocalDbService.saveDoctorSchedule(record);
+
+    // ALSO save an AppointmentRecord so the patient immediately sees it
+    final appt = AppointmentRecord(
+      doctorName: 'Dr. $name',
+      specialty: _selectedSpecialty,
+      date: _selectedDate,
+      timeSlot: _selectedSlot,
+      patientName: _selectedPatient,
+      patientAge: '28',
+      gender: 'Female',
+      problem: 'Routine Checkup',
+      status: 'Confirmed',
+      createdAt: DateTime.now().toIso8601String(),
+    );
+    await LocalDbService.saveAppointment(appt);
 
     if (!mounted) return;
 
@@ -190,6 +209,15 @@ class _ScheduleManagementScreenState extends State<ScheduleManagementScreen> {
               value: _selectedSpecialty,
               items: _specialties,
               onChanged: (val) => setState(() => _selectedSpecialty = val!),
+            ),
+            const SizedBox(height: 24),
+            _buildSectionTitle('Patient Details'),
+            _buildDropdown(
+              label: 'Select Patient',
+              icon: Icons.person_add_alt_1_outlined,
+              value: _selectedPatient,
+              items: _patients,
+              onChanged: (val) => setState(() => _selectedPatient = val!),
             ),
             const SizedBox(height: 24),
             _buildSectionTitle('Availability'),
