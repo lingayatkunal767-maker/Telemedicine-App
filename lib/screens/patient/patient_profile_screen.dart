@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_application_1/l10n/app_localizations.dart';
 import 'package:flutter_application_1/main.dart' show appLang;
-
+import 'package:flutter_application_1/screens/patient/patient_home_screen.dart';
+import 'package:flutter_application_1/screens/patient/ai_symptom_checker_screen.dart';
+import 'package:flutter_application_1/screens/doctor/appointment_screen.dart';
 class PatientProfileScreen extends StatefulWidget {
   const PatientProfileScreen({super.key});
 
@@ -568,7 +570,21 @@ class _PatientProfileScreenState extends State<PatientProfileScreen> {
       child: GestureDetector(
         onTap: () {
           if (index == 0) {
-            Navigator.pop(context); // go back to home
+            Navigator.pushAndRemoveUntil(
+              context,
+              MaterialPageRoute(builder: (_) => const PatientHomeScreen()),
+              (route) => false,
+            );
+          } else if (index == 1) {
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const AiSymptomCheckerScreen()),
+            );
+          } else if (index == 3) {
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const AppointmentScreen()),
+            );
           } else {
             setState(() => _navIndex = index);
           }

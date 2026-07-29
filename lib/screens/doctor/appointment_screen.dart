@@ -3,6 +3,7 @@ import 'package:flutter_application_1/screens/patient/book_appointment_screen.da
 import 'package:flutter_application_1/screens/patient/patient_profile_screen.dart';
 import 'package:flutter_application_1/screens/patient/patient_home_screen.dart';
 import 'package:flutter_application_1/screens/patient/ai_symptom_checker_screen.dart';
+import 'package:flutter_application_1/services/local_db_service.dart';
 
 class AppointmentScreen extends StatefulWidget {
   const AppointmentScreen({super.key});
@@ -32,40 +33,69 @@ class _AppointmentScreenState extends State<AppointmentScreen> {
     'Dermatology',
   ];
 
-  final _doctors = [
-    {
-      'name': 'Dr. R. D. Sharma',
-      'specialty': 'General Physician',
-      'slots': 'Today 10:05 – 11:00',
-      'status': 'Available',
-      'available': true,
-      'hospital': 'Apollo Hospital, Nagpur',
-    },
-    {
-      'name': 'Dr. R. D. Sharma',
-      'specialty': 'General Physician',
-      'slots': 'Today 9:00 – 11:00',
-      'status': 'Available',
-      'available': true,
-      'hospital': 'Civil Hospital, Nagpur',
-    },
-    {
-      'name': 'Dr. N. F. Dinkar',
-      'specialty': 'General Physician',
-      'slots': 'Today 6:05 – 11:00',
-      'status': 'Available',
-      'available': true,
-      'hospital': 'NeoNHF Hospital, Nagpur',
-    },
-    {
-      'name': 'Dr. S. F. Chaudhari',
-      'specialty': 'General Physician',
-      'slots': 'Tomorrow 9:00 – 5:00',
-      'status': 'Busy',
-      'available': false,
-      'hospital': 'Civil Hospital, Nagpur',
-    },
-  ];
+  List<Map<String, dynamic>> _doctors = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadDoctors();
+  }
+
+  Future<void> _loadDoctors() async {
+    final dynamicSchedules = await LocalDbService.getDoctorSchedules();
+    
+    final mappedSchedules = dynamicSchedules.map((s) {
+      return {
+        'name': s.doctorName,
+        'specialty': s.specialty,
+        'slots': '${s.date} ${s.timeSlot}',
+        'status': s.patientName != null ? 'Busy' : 'Available',
+        'available': s.patientName == null,
+        'hospital': '${s.clinicInfo}, ${s.city}',
+      };
+    }).toList();
+
+    final staticDocs = [
+      {
+        'name': 'Dr. R. D. Sharma',
+        'specialty': 'General Physician',
+        'slots': 'Today 10:05 – 11:00',
+        'status': 'Available',
+        'available': true,
+        'hospital': 'Apollo Hospital, Nagpur',
+      },
+      {
+        'name': 'Dr. R. D. Sharma',
+        'specialty': 'General Physician',
+        'slots': 'Today 9:00 – 11:00',
+        'status': 'Available',
+        'available': true,
+        'hospital': 'Civil Hospital, Nagpur',
+      },
+      {
+        'name': 'Dr. N. F. Dinkar',
+        'specialty': 'General Physician',
+        'slots': 'Today 6:05 – 11:00',
+        'status': 'Available',
+        'available': true,
+        'hospital': 'NeoNHF Hospital, Nagpur',
+      },
+      {
+        'name': 'Dr. S. F. Chaudhari',
+        'specialty': 'General Physician',
+        'slots': 'Tomorrow 9:00 – 5:00',
+        'status': 'Busy',
+        'available': false,
+        'hospital': 'Civil Hospital, Nagpur',
+      },
+    ];
+
+    if (mounted) {
+      setState(() {
+        _doctors = [...mappedSchedules, ...staticDocs];
+      });
+    }
+  }
 
   @override
   void dispose() {
