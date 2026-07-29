@@ -179,6 +179,19 @@ Patient taps "Call Service"
 
 ---
 
+## ✨ Recently Implemented Features (Updates)
+
+### 👨‍⚕️ Doctor Side:
+1. **Patient Records Management:** Doctors can navigate to the **"Patient Records"** screen from their dashboard. Here, they can view patient history and actively create new records (Patient Problem, Prescription) immediately after consultations.
+2. **Schedule Management:** Doctors can publish their availability (date, time slot, specialty, clinic info) directly to the system.
+3. **Reschedule Appointments:** Doctors can tap the **"Reschedule Appt."** card to view upcoming appointments and seamlessly change the date and time. This directly modifies the existing appointment record to prevent duplicates.
+
+### 🤒 Patient Side:
+1. **Dynamic Appointment Booking:** The Patient's **"Book Appointment"** screen dynamically fetches the actual schedules published by the doctors rather than using hard-coded defaults.
+2. **Live Reschedule Notifications:** When a doctor reschedules an appointment, the Patient Home Screen instantly surfaces a high-visibility alert box (in orange) indicating the new date and time for their consultation.
+
+---
+
 ## 📝 Notes for Production
 
 - Move API key to **server-side proxy** — never ship raw API keys in APK
