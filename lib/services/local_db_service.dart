@@ -110,12 +110,53 @@ class AppointmentRecord {
       );
 }
 
+// ── Health record ───────────────────────────────────────────────────────────
+class HealthRecord {
+  final int? id;
+  final String doctorName;
+  final String date;
+  final String diagnosis;
+  final String prescription;
+  final String patientName;
+  final String createdAt;
+
+  const HealthRecord({
+    this.id,
+    required this.doctorName,
+    required this.date,
+    required this.diagnosis,
+    required this.prescription,
+    required this.patientName,
+    required this.createdAt,
+  });
+
+  Map<String, dynamic> toMap() => {
+    'doctor_name': doctorName,
+    'date': date,
+    'diagnosis': diagnosis,
+    'prescription': prescription,
+    'patient_name': patientName,
+    'created_at': createdAt,
+  };
+
+  factory HealthRecord.fromMap(Map<String, dynamic> m) => HealthRecord(
+    id: m['id'] as int?,
+    doctorName: m['doctor_name'] as String,
+    date: m['date'] as String,
+    diagnosis: m['diagnosis'] as String,
+    prescription: m['prescription'] as String,
+    patientName: m['patient_name'] as String,
+    createdAt: m['created_at'] as String,
+  );
+}
+
 class LocalDbService {
   static Database? _db;
   
   // Dummy lists for Web since sqflite is unsupported there
   static final List<CallRecord> _webCallRecords = [];
   static final List<AppointmentRecord> _webAppointments = [];
+  static final List<HealthRecord> _webHealthRecords = [];
 
   static Future<Database> get database async {
     if (kIsWeb) {
@@ -131,7 +172,7 @@ class LocalDbService {
 
     return openDatabase(
       path,
-      version: 4,
+      version: 5,
       onCreate: (db, version) async {
         await db.execute('''
           CREATE TABLE call_history (
@@ -159,6 +200,18 @@ class LocalDbService {
             created_at TEXT NOT NULL
           )
         ''');
+
+        await db.execute('''
+          CREATE TABLE health_records (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            doctor_name TEXT NOT NULL,
+            date TEXT NOT NULL,
+            diagnosis TEXT NOT NULL,
+            prescription TEXT NOT NULL,
+            patient_name TEXT NOT NULL,
+            created_at TEXT NOT NULL
+          )
+        ''');
       },
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 3) {
@@ -182,6 +235,21 @@ class LocalDbService {
                 gender TEXT,
                 problem TEXT,
                 status TEXT DEFAULT 'Pending',
+                created_at TEXT NOT NULL
+              )
+            ''');
+          } catch (_) {}
+        }
+        if (oldVersion < 5) {
+          try {
+            await db.execute('''
+              CREATE TABLE IF NOT EXISTS health_records (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                doctor_name TEXT NOT NULL,
+                date TEXT NOT NULL,
+                diagnosis TEXT NOT NULL,
+                prescription TEXT NOT NULL,
+                patient_name TEXT NOT NULL,
                 created_at TEXT NOT NULL
               )
             ''');
@@ -241,6 +309,32 @@ class LocalDbService {
       limit: limit,
     );
     return rows.map(AppointmentRecord.fromMap).toList();
+  }
+
+  /// Saves a health record.
+  static Future<int> saveHealthRecord(HealthRecord record) async {
+    if (kIsWeb) {
+      _webHealthRecords.insert(0, record);
+      return _webHealthRecords.length;
+    }
+    final db = await database;
+    return db.insert('health_records', record.toMap());
+  }
+
+  /// Returns all health records (latest first).
+  static Future<List<HealthRecord>> getHealthRecords({
+    int limit = 50,
+  }) async {
+    if (kIsWeb) {
+      return _webHealthRecords.take(limit).toList();
+    }
+    final db = await database;
+    final rows = await db.query(
+      'health_records',
+      orderBy: 'id DESC',
+      limit: limit,
+    );
+    return rows.map(HealthRecord.fromMap).toList();
   }
 
 }

@@ -9,6 +9,8 @@ import 'package:flutter_application_1/screens/call/ai_call/ai_call_screen.dart';
 import 'package:flutter_application_1/screens/doctor/appointment_screen.dart';
 import 'package:flutter_application_1/screens/patient/nearby_pharmacies_screen.dart';
 import 'package:flutter_application_1/screens/call/video_call_join_page.dart';
+import 'package:flutter_application_1/screens/patient/ai_symptom_checker_screen.dart';
+import 'package:flutter_application_1/screens/patient/health_records_screen.dart';
 
 class PatientHomeScreen extends StatefulWidget {
   const PatientHomeScreen({super.key});
@@ -291,7 +293,7 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
         icon: Icons.psychology_rounded,
         iconBg: const Color(0xFFF3E8FF),
         iconColor: const Color(0xFF9B59B6),
-        label: s.aiChecker,
+        label: 'AI Health\nAssistant',
       ),
       _ServiceItem(
         icon: Icons.folder_shared_rounded,
@@ -609,6 +611,37 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
               transitionsBuilder: (_, anim, _, child) =>
                   FadeTransition(opacity: anim, child: child),
               transitionDuration: const Duration(milliseconds: 400),
+            ),
+          );
+        }
+        // AI Symptom Checker tile
+        else if (item.icon == Icons.psychology_rounded) {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => const AiSymptomCheckerScreen(),
+            ),
+          );
+        }
+        // Video Consultation tile
+        else if (item.icon == Icons.video_call_rounded) {
+          _testVideoCall();
+        }
+        // Pharmacy Service tile
+        else if (item.icon == Icons.local_pharmacy_rounded) {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => const NearbyPharmaciesScreen(),
+            ),
+          );
+        }
+        // Health Records tile
+        else if (item.icon == Icons.folder_shared_rounded) {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => const HealthRecordsScreen(),
             ),
           );
         } else {
@@ -952,6 +985,14 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
                   label: _s.aiSymptomChecker,
                   color: const Color(0xFF9B59B6),
                   bgColor: const Color(0xFFF3E8FF),
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const AiSymptomCheckerScreen(),
+                      ),
+                    );
+                  },
                 ),
               ),
               const SizedBox(width: 10),
@@ -970,111 +1011,20 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
                   label: _s.healthRecords,
                   color: const Color(0xFF4A90D9),
                   bgColor: const Color(0xFFE8F3FF),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          // Video Call Test Button
-          Row(
-            children: [
-              Expanded(
-                child: GestureDetector(
-                  onTap: _testVideoCall,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [Color(0xFF38C9AC), Color(0xFF157A70)],
-                      ),
-                      borderRadius: BorderRadius.circular(16),
-                      boxShadow: [
-                        BoxShadow(
-                          color: const Color(0xFF38C9AC).withOpacity(0.3),
-                          blurRadius: 12,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Icon(
-                          Icons.video_call_rounded,
-                          color: Colors.white,
-                          size: 22,
-                        ),
-                        const SizedBox(width: 10),
-                        Text(
-                          'Video Consultation',
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 15,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 0.3,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          // Nearby Pharmacies Button
-          Row(
-            children: [
-              Expanded(
-                child: GestureDetector(
                   onTap: () {
                     Navigator.push(
                       context,
                       MaterialPageRoute(
-                        builder: (_) => const NearbyPharmaciesScreen(),
+                        builder: (_) => const HealthRecordsScreen(),
                       ),
                     );
                   },
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [Color(0xFF4A90D9), Color(0xFF1565C0)],
-                      ),
-                      borderRadius: BorderRadius.circular(16),
-                      boxShadow: [
-                        BoxShadow(
-                          color: const Color(0xFF4A90D9).withOpacity(0.3),
-                          blurRadius: 12,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Icon(
-                          Icons.local_pharmacy_rounded,
-                          color: Colors.white,
-                          size: 22,
-                        ),
-                        const SizedBox(width: 10),
-                        Text(
-                          'Nearby Pharmacies',
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 15,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 0.3,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
                 ),
               ),
             ],
           ),
+
+
           const SizedBox(height: 10),
           GestureDetector(
             onTap: () => _snack('Emergency services coming soon'),
@@ -1126,9 +1076,10 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
     required String label,
     required Color color,
     required Color bgColor,
+    VoidCallback? onTap,
   }) {
     return GestureDetector(
-      onTap: () => _snack('${label.replaceAll('\n', ' ')} coming soon'),
+      onTap: onTap ?? () => _snack('${label.replaceAll('\n', ' ')} coming soon'),
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 8),
         decoration: BoxDecoration(
