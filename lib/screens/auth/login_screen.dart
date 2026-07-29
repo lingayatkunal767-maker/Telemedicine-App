@@ -3,6 +3,7 @@ import 'package:flutter_application_1/l10n/app_localizations.dart';
 import 'package:flutter_application_1/main.dart' show appLang;
 import 'package:flutter_application_1/screens/patient/patient_home_screen.dart';
 import 'package:flutter_application_1/screens/doctor/doctor_home_screen.dart';
+import 'package:flutter_application_1/screens/pharmacist/pharmacist_home_screen.dart';
 import 'package:flutter_application_1/screens/auth/signup_screen.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -44,6 +45,11 @@ class _LoginScreenState extends State<LoginScreen> {
         Navigator.pushReplacement(
           context,
           MaterialPageRoute(builder: (_) => const DoctorHomeScreen()),
+        );
+      } else if ((email == 'p@p' || email == 'p@p.com') && password == '12345678') {
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (_) => const PharmacistHomeScreen()),
         );
       } else {
         setState(() => _isLoading = false);
@@ -254,7 +260,16 @@ class _LoginScreenState extends State<LoginScreen> {
                                 ),
                                 SizedBox(height: 2),
                                 Text(
-                                  'Doctor:   d@d.com  /  12345678',
+                                  'Doctor:     d@d.com  /  12345678',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: Color(0xFF546E7A),
+                                    fontFamily: 'monospace',
+                                  ),
+                                ),
+                                SizedBox(height: 2),
+                                Text(
+                                  'Pharmacist: p@p      /  12345678',
                                   style: TextStyle(
                                     fontSize: 12,
                                     color: Color(0xFF546E7A),
