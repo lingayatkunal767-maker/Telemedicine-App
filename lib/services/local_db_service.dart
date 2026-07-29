@@ -150,57 +150,46 @@ class HealthRecord {
   );
 }
 
-<<<<<<< Updated upstream
-=======
-// ── Doctor Schedule (Open Slot / Booked by Doctor) ──────────────────────────
+// ── Doctor Schedule record ──────────────────────────────────────────────────
 class DoctorSchedule {
   final int? id;
   final String doctorName;
+  final String specialty;
   final String date;
   final String timeSlot;
-  final String specialty;
-  final String? patientName; // Null/empty means open slot for any patient
   final String clinicInfo;
   final String city;
-  final String createdAt;
 
   const DoctorSchedule({
     this.id,
     required this.doctorName,
+    required this.specialty,
     required this.date,
     required this.timeSlot,
-    required this.specialty,
-    this.patientName,
     required this.clinicInfo,
     required this.city,
-    required this.createdAt,
   });
 
   Map<String, dynamic> toMap() => {
     'doctor_name': doctorName,
+    'specialty': specialty,
     'date': date,
     'time_slot': timeSlot,
-    'specialty': specialty,
-    'patient_name': patientName,
     'clinic_info': clinicInfo,
     'city': city,
-    'created_at': createdAt,
   };
 
   factory DoctorSchedule.fromMap(Map<String, dynamic> m) => DoctorSchedule(
     id: m['id'] as int?,
     doctorName: m['doctor_name'] as String,
+    specialty: m['specialty'] as String,
     date: m['date'] as String,
     timeSlot: m['time_slot'] as String,
-    specialty: m['specialty'] as String,
-    patientName: m['patient_name'] as String?,
     clinicInfo: m['clinic_info'] as String,
     city: m['city'] as String,
-    createdAt: m['created_at'] as String,
   );
 }
 
->>>>>>> Stashed changes
 class LocalDbService {
   static Database? _db;
   
@@ -208,10 +197,7 @@ class LocalDbService {
   static final List<CallRecord> _webCallRecords = [];
   static final List<AppointmentRecord> _webAppointments = [];
   static final List<HealthRecord> _webHealthRecords = [];
-<<<<<<< Updated upstream
-=======
   static final List<DoctorSchedule> _webDoctorSchedules = [];
->>>>>>> Stashed changes
 
   static Future<Database> get database async {
     if (kIsWeb) {
@@ -227,11 +213,7 @@ class LocalDbService {
 
     return openDatabase(
       path,
-<<<<<<< Updated upstream
-      version: 5,
-=======
       version: 6,
->>>>>>> Stashed changes
       onCreate: (db, version) async {
         await db.execute('''
           CREATE TABLE call_history (
@@ -271,23 +253,18 @@ class LocalDbService {
             created_at TEXT NOT NULL
           )
         ''');
-<<<<<<< Updated upstream
-=======
 
         await db.execute('''
           CREATE TABLE doctor_schedules (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             doctor_name TEXT NOT NULL,
+            specialty TEXT NOT NULL,
             date TEXT NOT NULL,
             time_slot TEXT NOT NULL,
-            specialty TEXT NOT NULL,
-            patient_name TEXT,
             clinic_info TEXT NOT NULL,
-            city TEXT NOT NULL,
-            created_at TEXT NOT NULL
+            city TEXT NOT NULL
           )
         ''');
->>>>>>> Stashed changes
       },
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 3) {
@@ -330,25 +307,21 @@ class LocalDbService {
               )
             ''');
           } catch (_) {}
-<<<<<<< Updated upstream
-=======
+        }
         if (oldVersion < 6) {
           try {
             await db.execute('''
               CREATE TABLE IF NOT EXISTS doctor_schedules (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 doctor_name TEXT NOT NULL,
+                specialty TEXT NOT NULL,
                 date TEXT NOT NULL,
                 time_slot TEXT NOT NULL,
-                specialty TEXT NOT NULL,
-                patient_name TEXT,
                 clinic_info TEXT NOT NULL,
-                city TEXT NOT NULL,
-                created_at TEXT NOT NULL
+                city TEXT NOT NULL
               )
             ''');
           } catch (_) {}
->>>>>>> Stashed changes
         }
       },
     );
@@ -432,9 +405,7 @@ class LocalDbService {
     return rows.map(HealthRecord.fromMap).toList();
   }
 
-<<<<<<< Updated upstream
-=======
-  /// Saves a doctor schedule.
+  /// Saves a doctor schedule record.
   static Future<int> saveDoctorSchedule(DoctorSchedule record) async {
     if (kIsWeb) {
       _webDoctorSchedules.insert(0, record);
@@ -459,6 +430,5 @@ class LocalDbService {
     );
     return rows.map(DoctorSchedule.fromMap).toList();
   }
->>>>>>> Stashed changes
-}
 
+}
