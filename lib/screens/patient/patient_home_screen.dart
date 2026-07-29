@@ -7,7 +7,7 @@ import 'package:flutter_application_1/screens/auth/login_screen.dart';
 import 'package:flutter_application_1/screens/patient/patient_profile_screen.dart';
 import 'package:flutter_application_1/screens/call/ai_call/ai_call_screen.dart';
 import 'package:flutter_application_1/screens/doctor/appointment_screen.dart';
-import 'package:flutter_application_1/screens/patient/nearby_pharmacies_screen.dart';
+import 'package:flutter_application_1/screens/patient/pharmacy_dashboard_screen.dart';
 import 'package:flutter_application_1/screens/call/video_call_join_page.dart';
 import 'package:flutter_application_1/screens/patient/ai_symptom_checker_screen.dart';
 import 'package:flutter_application_1/screens/patient/health_records_screen.dart';
@@ -632,7 +632,11 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
           Navigator.push(
             context,
             MaterialPageRoute(
+<<<<<<< Updated upstream
               builder: (_) => const NearbyPharmaciesScreen(),
+=======
+              builder: (_) => const PharmacyDashboardScreen(),
+>>>>>>> Stashed changes
             ),
           );
         }
@@ -1002,6 +1006,14 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
                   label: _s.orderMedicines,
                   color: const Color(0xFFE84393),
                   bgColor: const Color(0xFFFFE8F4),
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const PharmacyDashboardScreen(),
+                      ),
+                    );
+                  },
                 ),
               ),
               const SizedBox(width: 10),
@@ -1202,6 +1214,14 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
               context,
               MaterialPageRoute(builder: (_) => const AppointmentScreen()),
             );
+          } else if (index == 1) {
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const AiSymptomCheckerScreen()),
+            );
+          } else if (index == 0) {
+            // Already on home screen
+            setState(() => _navIndex = index);
           } else {
             setState(() => _navIndex = index);
           }
