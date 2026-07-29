@@ -50,8 +50,16 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
     'December',
   ];
   final _years = [2024, 2025, 2026, 2027];
-  final _timeSlots = ['9:00 - 12:00', '1:00 - 4:00', '4:00 - 6:00'];
+  late final List<String> _timeSlots;
   final _genders = ['Male', 'Female', 'Other'];
+
+  @override
+  void initState() {
+    super.initState();
+    _timeSlots = widget.slots.contains(',')
+        ? widget.slots.split(',').map((s) => s.trim()).toList()
+        : [widget.slots];
+  }
 
   @override
   void dispose() {
