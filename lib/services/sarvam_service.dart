@@ -16,7 +16,7 @@ import 'package:flutter_application_1/config/env.dart';
 
 class SarvamService {
   // ── API Key ──────────────────────────────────────────────────────────────────
-  // Loaded from assets/.env (SARVAM_API_KEY), falls back to hardcoded default.
+  // Loaded from .env (SARVAM_API_KEY), falls back to hardcoded default.
   static String get _apiKey {
     final envKey = Env.sarvamApiKey;
     return envKey.isNotEmpty ? envKey : 'sk_xn5ywsjt_EbDUqI29oqIB2khvpeKNilqD';

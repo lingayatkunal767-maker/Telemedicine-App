@@ -8,7 +8,7 @@ class Env {
   Env._();
 
   static Future<void> load() async {
-    await dotenv.load(fileName: 'assets/.env');
+    await dotenv.load(fileName: '.env');
   }
 
   static String _optional(String key, {String fallback = ''}) =>
