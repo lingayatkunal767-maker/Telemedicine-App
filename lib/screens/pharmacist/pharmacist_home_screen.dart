@@ -7,6 +7,7 @@ import 'package:flutter_application_1/screens/pharmacist/pharmacist_scanner_scre
 import 'package:flutter_application_1/screens/pharmacist/pharmacist_online_orders_screen.dart';
 import 'package:flutter_application_1/services/pharmacist_preference_store.dart';
 import 'package:flutter_application_1/services/online_order_store.dart';
+import 'package:flutter_application_1/services/stock_store.dart';
 
 class PharmacistHomeScreen extends StatefulWidget {
   const PharmacistHomeScreen({super.key});
@@ -340,7 +341,7 @@ class _PharmacistHomeScreenState extends State<PharmacistHomeScreen> {
                 iconBg: const Color(0xFFFFF4E5),
                 iconColor: const Color(0xFFFF9800),
                 label: 'Availability',
-                onTap: () => _snack('Medicine Availability'),
+                onTap: () => _showAvailabilityBottomSheet(),
               ),
               _serviceItem(
                 icon: Icons.qr_code_scanner_rounded,
@@ -966,6 +967,144 @@ class _PharmacistHomeScreenState extends State<PharmacistHomeScreen> {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  // ── Medicine Availability Bottom Sheet ───────────────────────────
+  void _showAvailabilityBottomSheet() {
+    final availableItems = StockStore.instance.items.where((i) => i['inStock'] == true).toList();
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => DraggableScrollableSheet(
+        initialChildSize: 0.6,
+        minChildSize: 0.4,
+        maxChildSize: 0.9,
+        builder: (context, scrollController) {
+          return Container(
+            decoration: const BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+            ),
+            child: Column(
+              children: [
+                const SizedBox(height: 12),
+                Container(
+                  width: 42,
+                  height: 5,
+                  decoration: BoxDecoration(
+                    color: Colors.grey.shade300,
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                ),
+                const SizedBox(height: 20),
+                const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 24),
+                  child: Row(
+                    children: [
+                      Icon(Icons.storefront_outlined, color: Color(0xFFFF9800), size: 28),
+                      SizedBox(width: 12),
+                      Text(
+                        'Available Stock',
+                        style: TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w900,
+                          color: Color(0xFF1A2E35),
+                          letterSpacing: 0.3,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Expanded(
+                  child: availableItems.isEmpty
+                      ? Center(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.inventory_2_outlined, size: 48, color: Colors.grey.shade300),
+                              const SizedBox(height: 16),
+                              Text('No stock available',
+                                  style: TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w600,
+                                      color: Colors.grey.shade500)),
+                            ],
+                          ),
+                        )
+                      : ListView.builder(
+                          controller: scrollController,
+                          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+                          itemCount: availableItems.length,
+                          itemBuilder: (context, index) {
+                            final item = availableItems[index];
+                            final batch = (item['batch'] as String?) ?? '';
+                            return Container(
+                              margin: const EdgeInsets.only(bottom: 12),
+                              padding: const EdgeInsets.all(16),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFF4F7FA),
+                                borderRadius: BorderRadius.circular(16),
+                                border: Border.all(color: Colors.grey.shade200, width: 1),
+                              ),
+                              child: Row(
+                                children: [
+                                  Container(
+                                    width: 42,
+                                    height: 42,
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFFE8FFEF),
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                    child: const Icon(Icons.check_circle_rounded, color: Color(0xFF34C759), size: 22),
+                                  ),
+                                  const SizedBox(width: 14),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          item['name'],
+                                          style: const TextStyle(
+                                            fontSize: 15,
+                                            fontWeight: FontWeight.w800,
+                                            color: Color(0xFF1A2E35),
+                                          ),
+                                        ),
+                                        const SizedBox(height: 4),
+                                        Text(
+                                          '${batch.isNotEmpty ? 'Batch: $batch  •  ' : ''}Qty: ${item['qty']}',
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w600,
+                                            color: Colors.grey.shade600,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  Text(
+                                    'Exp: ${item['exp']}',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w700,
+                                      color: Colors.grey.shade600,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            );
+                          },
+                        ),
+                ),
+              ],
+            ),
+          );
+        },
       ),
     );
   }
