@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_application_1/screens/auth/login_screen.dart';
 import 'package:flutter_application_1/screens/pharmacist/pharmacist_profile_screen.dart';
+import 'package:flutter_application_1/screens/pharmacist/pharmacist_stock_screen.dart';
 
 class PharmacistHomeScreen extends StatefulWidget {
   const PharmacistHomeScreen({super.key});
@@ -41,27 +42,29 @@ class _PharmacistHomeScreenState extends State<PharmacistHomeScreen> {
     );
     return Scaffold(
       backgroundColor: _bg,
-      body: Column(
-        children: [
-          _buildHeader(context),
-          // We use a Stack trick here or just Transform + padding to make it overlap
-          _buildQuickStatsDashboard(),
-          Expanded(
-            child: SingleChildScrollView(
-              physics: const BouncingScrollPhysics(),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _buildServicesSection(),
-                  _buildStockAlert(),
-                  _buildRequests(),
-                  const SizedBox(height: 32),
-                ],
-              ),
+      body: _navIndex == 1 
+          ? const PharmacistStockScreen()
+          : Column(
+              children: [
+                _buildHeader(context),
+                // We use a Stack trick here or just Transform + padding to make it overlap
+                _buildQuickStatsDashboard(),
+                Expanded(
+                  child: SingleChildScrollView(
+                    physics: const BouncingScrollPhysics(),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _buildServicesSection(),
+                        _buildStockAlert(),
+                        _buildRequests(),
+                        const SizedBox(height: 32),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
             ),
-          ),
-        ],
-      ),
       bottomNavigationBar: _buildBottomNav(),
     );
   }
