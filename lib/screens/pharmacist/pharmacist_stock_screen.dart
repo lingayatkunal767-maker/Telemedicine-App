@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_application_1/services/stock_store.dart';
 
 class PharmacistStockScreen extends StatefulWidget {
   const PharmacistStockScreen({super.key});
@@ -10,38 +11,17 @@ class PharmacistStockScreen extends StatefulWidget {
 class _PharmacistStockScreenState extends State<PharmacistStockScreen> {
   final Color _bg = const Color(0xFFEBF0F3);
   final Color _darkBlue = const Color(0xFF023B56);
-  
+  static const _teal = Color(0xFF38C9AC);
+
   final List<String> _filters = ['Name', 'Stock out', 'Recent', 'Quantity', 'Lab'];
-  
-  final List<Map<String, dynamic>> _stockItems = [
-    {
-      'name': 'Paracetamol 500mg',
-      'qty': 120,
-      'exp': '12/2025',
-      'inStock': true,
-    },
-    {
-      'name': 'Ibuprofen 400mg',
-      'qty': 111,
-      'exp': '6/2027',
-      'inStock': true,
-    },
-    {
-      'name': 'Azithromycin 500mg',
-      'qty': 100,
-      'exp': '8/2025',
-      'inStock': true,
-    },
-    {
-      'name': 'Cetirizine 10mg',
-      'qty': 10,
-      'exp': '1/2026',
-      'inStock': true,
-    },
-  ];
+  int _selectedFilter = 0;
+
+  List<Map<String, dynamic>> get _stockItems => StockStore.instance.items.toList();
 
   @override
   Widget build(BuildContext context) {
+    // Refresh from store each build
+    final items = _stockItems;
     return Container(
       color: _bg,
       child: SafeArea(
@@ -53,9 +33,9 @@ class _PharmacistStockScreenState extends State<PharmacistStockScreen> {
             Expanded(
               child: ListView.builder(
                 padding: const EdgeInsets.symmetric(horizontal: 20),
-                itemCount: _stockItems.length,
+                itemCount: items.length,
                 itemBuilder: (context, index) {
-                  return _buildStockItem(_stockItems[index]);
+                  return _buildStockItem(items[index]);
                 },
               ),
             ),
@@ -183,20 +163,26 @@ class _PharmacistStockScreenState extends State<PharmacistStockScreen> {
         itemCount: _filters.length,
         separatorBuilder: (context, index) => const SizedBox(width: 12),
         itemBuilder: (context, index) {
-          return Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: Colors.grey.shade200,
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: Colors.grey.shade300),
-            ),
-            child: Text(
-              _filters[index],
-              style: const TextStyle(
-                color: Colors.black87,
-                fontWeight: FontWeight.w600,
-                fontSize: 14,
+          final active = _selectedFilter == index;
+          return GestureDetector(
+            onTap: () => setState(() => _selectedFilter = index),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: active ? _darkBlue : Colors.grey.shade200,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(
+                  color: active ? _darkBlue : Colors.grey.shade300,
+                ),
+              ),
+              child: Text(
+                _filters[index],
+                style: TextStyle(
+                  color: active ? Colors.white : Colors.black87,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 14,
+                ),
               ),
             ),
           );
@@ -206,66 +192,126 @@ class _PharmacistStockScreenState extends State<PharmacistStockScreen> {
   }
 
   Widget _buildStockItem(Map<String, dynamic> item) {
+    final isScanned = item['scanned'] == true;
+    final batch = (item['batch'] as String?) ?? '';
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(20),
+        border: isScanned
+            ? Border.all(color: _teal.withOpacity(0.4), width: 1.5)
+            : Border.all(color: Colors.transparent, width: 1.5),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.04),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                item['name'],
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.black87,
-                ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                'Qty: ${item['qty']}',
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  color: Colors.grey.shade600,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                'Exp: ${item['exp']}',
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  color: Colors.grey.shade600,
-                ),
-              ),
-            ],
+          Container(
+            width: 46,
+            height: 46,
+            decoration: BoxDecoration(
+              color: item['inStock']
+                  ? const Color(0xFFE8FFEF)
+                  : const Color(0xFFFFE8E8),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(
+              Icons.medication_rounded,
+              color: item['inStock'] ? Colors.green : Colors.red,
+              size: 24,
+            ),
           ),
-          Row(
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  item['name'],
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                    color: _darkBlue,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                if (batch.isNotEmpty)
+                  Text(
+                    'Batch: $batch',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.grey.shade500,
+                    ),
+                  ),
+                Text(
+                  'Qty: ${item['qty']}  •  Exp: ${item['exp']}',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.grey.shade500,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              Container(
-                width: 10,
-                height: 10,
-                decoration: BoxDecoration(
-                  color: item['inStock'] ? Colors.green : Colors.red,
-                  shape: BoxShape.circle,
-                ),
+              Row(
+                children: [
+                  Container(
+                    width: 9,
+                    height: 9,
+                    decoration: BoxDecoration(
+                      color: item['inStock'] ? Colors.green : Colors.red,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                  const SizedBox(width: 5),
+                  Text(
+                    item['inStock'] ? 'In Stock' : 'Stock out',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.black87,
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(width: 6),
-              Text(
-                item['inStock'] ? 'In Stock' : 'Stock out',
-                style: const TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.black87,
+              if (isScanned) ...
+              [
+                const SizedBox(height: 6),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: _teal.withOpacity(0.12),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.qr_code_scanner_rounded, color: _teal, size: 10),
+                      SizedBox(width: 3),
+                      Text(
+                        'Scanned',
+                        style: TextStyle(
+                          color: _teal,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
+              ],
             ],
           ),
         ],

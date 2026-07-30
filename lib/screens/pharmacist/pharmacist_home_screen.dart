@@ -1,8 +1,12 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_application_1/screens/auth/login_screen.dart';
 import 'package:flutter_application_1/screens/pharmacist/pharmacist_profile_screen.dart';
 import 'package:flutter_application_1/screens/pharmacist/pharmacist_stock_screen.dart';
+import 'package:flutter_application_1/screens/pharmacist/pharmacist_scanner_screen.dart';
+import 'package:flutter_application_1/screens/pharmacist/pharmacist_online_orders_screen.dart';
+import 'package:flutter_application_1/services/pharmacist_preference_store.dart';
+import 'package:flutter_application_1/services/online_order_store.dart';
 
 class PharmacistHomeScreen extends StatefulWidget {
   const PharmacistHomeScreen({super.key});
@@ -18,7 +22,15 @@ class _PharmacistHomeScreenState extends State<PharmacistHomeScreen> {
   static const _textGrey = Color(0xFF8A9EAA);
 
   int _navIndex = 0;
-  final String _displayName = 'Pharmacist';
+
+  // Read name from store so it reflects what was saved in profile
+  String get _displayName {
+    final n = PharmacistPreferenceStore.instance.ownerName;
+    return n.isNotEmpty ? n : 'Pharmacist';
+  }
+
+  bool get _deliveryEnabled =>
+      PharmacistPreferenceStore.instance.onlineDelivery;
 
   void _snack(String msg) {
     ScaffoldMessenger.of(context).showSnackBar(
@@ -40,36 +52,46 @@ class _PharmacistHomeScreenState extends State<PharmacistHomeScreen> {
         statusBarIconBrightness: Brightness.light,
       ),
     );
+
+    Widget body;
+    if (_navIndex == 1) {
+      body = const PharmacistStockScreen();
+    } else if (_navIndex == 2 && _deliveryEnabled) {
+      body = const PharmacistOnlineOrdersScreen();
+    } else if (_navIndex == 3) {
+      body = const PharmacistScannerScreen();
+    } else {
+      body = Column(
+        children: [
+          _buildHeader(context),
+          _buildQuickStatsDashboard(),
+          Expanded(
+            child: SingleChildScrollView(
+              physics: const BouncingScrollPhysics(),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _buildServicesSection(),
+                  _buildStockAlert(),
+                  if (_deliveryEnabled) _buildOnlineOrdersSection(),
+                  if (!_deliveryEnabled) _buildDeliveryOffBanner(),
+                  const SizedBox(height: 32),
+                ],
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+
     return Scaffold(
       backgroundColor: _bg,
-      body: _navIndex == 1 
-          ? const PharmacistStockScreen()
-          : Column(
-              children: [
-                _buildHeader(context),
-                // We use a Stack trick here or just Transform + padding to make it overlap
-                _buildQuickStatsDashboard(),
-                Expanded(
-                  child: SingleChildScrollView(
-                    physics: const BouncingScrollPhysics(),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        _buildServicesSection(),
-                        _buildStockAlert(),
-                        _buildRequests(),
-                        const SizedBox(height: 32),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ),
+      body: body,
       bottomNavigationBar: _buildBottomNav(),
     );
   }
 
-  // ── Header ────────────────────────────────────────────────────
+  // ── Header ────────────────────────────────────────────────────────
   Widget _buildHeader(BuildContext context) {
     final top = MediaQuery.of(context).padding.top;
     return Container(
@@ -99,11 +121,16 @@ class _PharmacistHomeScreenState extends State<PharmacistHomeScreen> {
           Row(
             children: [
               GestureDetector(
-                onTap: () {
-                  Navigator.push(
+                onTap: () async {
+                  await Navigator.push(
                     context,
-                    MaterialPageRoute(builder: (_) => const PharmacistProfileScreen()),
+                    MaterialPageRoute(
+                        builder: (_) => PharmacistProfileScreen(
+                              onPreferenceChanged: () =>
+                                  setState(() {}),
+                            )),
                   );
+                  setState(() {}); // refresh after pop
                 },
                 child: Container(
                   width: 46,
@@ -111,12 +138,25 @@ class _PharmacistHomeScreenState extends State<PharmacistHomeScreen> {
                   decoration: BoxDecoration(
                     color: Colors.white.withOpacity(0.25),
                     shape: BoxShape.circle,
-                    border: Border.all(color: Colors.white.withOpacity(0.4), width: 1.5),
+                    border: Border.all(
+                        color: Colors.white.withOpacity(0.4), width: 1.5),
                   ),
-                  child: const Icon(
-                    Icons.person_rounded,
-                    color: Colors.white,
-                    size: 24,
+                  child: ClipOval(
+                    child: PharmacistPreferenceStore
+                                .instance.profileImagePath !=
+                            null
+                        ? Image.file(
+                            File(PharmacistPreferenceStore
+                                .instance.profileImagePath!),
+                            fit: BoxFit.cover,
+                            width: 46,
+                            height: 46,
+                          )
+                        : const Icon(
+                            Icons.person_rounded,
+                            color: Colors.white,
+                            size: 24,
+                          ),
                   ),
                 ),
               ),
@@ -182,19 +222,21 @@ class _PharmacistHomeScreenState extends State<PharmacistHomeScreen> {
               ),
             ],
           ),
-          const SizedBox(height: 24), // Add some extra space in the header for the overlap
+          const SizedBox(height: 24),
         ],
       ),
     );
   }
 
-  // ── Quick Stats Dashboard ─────────────────────────────────────
+  // ── Quick Stats ───────────────────────────────────────────────────
   Widget _buildQuickStatsDashboard() {
+    final pending = OnlineOrderStore.instance.pendingOrders.length;
     return Transform.translate(
       offset: const Offset(0, -32),
       child: Container(
         margin: const EdgeInsets.symmetric(horizontal: 20),
-        padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 24),
+        padding:
+            const EdgeInsets.symmetric(vertical: 20, horizontal: 24),
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(24),
@@ -209,54 +251,52 @@ class _PharmacistHomeScreenState extends State<PharmacistHomeScreen> {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceAround,
           children: [
-            _statItem(Icons.pending_actions_rounded, 'Pending', '12', const Color(0xFF2D8CFF), const Color(0xFFE8F6FF)),
-            Container(width: 1, height: 40, color: Colors.grey.shade200),
-            _statItem(Icons.warning_rounded, 'Low Stock', '3', const Color(0xFFE74C3C), const Color(0xFFFFE8E8)),
-            Container(width: 1, height: 40, color: Colors.grey.shade200),
-            _statItem(Icons.check_circle_rounded, 'Completed', '28', const Color(0xFF34C759), const Color(0xFFE8FFEF)),
+            _statItem(Icons.pending_actions_rounded, 'Pending',
+                '$pending', const Color(0xFF2D8CFF), const Color(0xFFE8F6FF)),
+            Container(
+                width: 1, height: 40, color: Colors.grey.shade200),
+            _statItem(Icons.warning_rounded, 'Low Stock', '3',
+                const Color(0xFFE74C3C), const Color(0xFFFFE8E8)),
+            Container(
+                width: 1, height: 40, color: Colors.grey.shade200),
+            _statItem(Icons.check_circle_rounded, 'Completed', '28',
+                const Color(0xFF34C759), const Color(0xFFE8FFEF)),
           ],
         ),
       ),
     );
   }
 
-  Widget _statItem(IconData icon, String label, String value, Color color, Color bgColor) {
+  Widget _statItem(IconData icon, String label, String value,
+      Color color, Color bgColor) {
     return Column(
       children: [
         Container(
           padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(
-            color: bgColor,
-            shape: BoxShape.circle,
-          ),
+          decoration: BoxDecoration(color: bgColor, shape: BoxShape.circle),
           child: Icon(icon, color: color, size: 22),
         ),
         const SizedBox(height: 8),
-        Text(
-          value,
-          style: const TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.w900,
-            color: _textDark,
-          ),
-        ),
+        Text(value,
+            style: const TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w900,
+              color: _textDark,
+            )),
         const SizedBox(height: 2),
-        Text(
-          label,
-          style: const TextStyle(
-            fontSize: 11,
-            fontWeight: FontWeight.w600,
-            color: _textGrey,
-          ),
-        ),
+        Text(label,
+            style: const TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              color: _textGrey,
+            )),
       ],
     );
   }
 
-  // ── Services Section ──────────────────────────────────────────
+  // ── Services Section ──────────────────────────────────────────────
   Widget _buildServicesSection() {
     return Padding(
-      // The negative offset from QuickStats makes the spacing tight. We add extra top padding here.
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -280,28 +320,34 @@ class _PharmacistHomeScreenState extends State<PharmacistHomeScreen> {
                 iconBg: const Color(0xFFE8F6FF),
                 iconColor: const Color(0xFF2D8CFF),
                 label: 'Stock Alert',
-                onTap: () => _snack('Stock Alert'),
+                onTap: () => setState(() => _navIndex = 1),
               ),
               _serviceItem(
-                icon: Icons.request_page_outlined,
-                iconBg: const Color(0xFFFFF4E5),
-                iconColor: const Color(0xFFFF9800),
-                label: 'Requests',
-                onTap: () => _snack('Requests'),
+                icon: Icons.delivery_dining_rounded,
+                iconBg: _deliveryEnabled
+                    ? const Color(0xFFE8FFEF)
+                    : const Color(0xFFF0F0F0),
+                iconColor: _deliveryEnabled
+                    ? const Color(0xFF34C759)
+                    : Colors.grey.shade400,
+                label: 'Online Orders',
+                onTap: _deliveryEnabled
+                    ? () => setState(() => _navIndex = 2)
+                    : () => _showDeliveryOffDialog(),
               ),
               _serviceItem(
                 icon: Icons.storefront_outlined,
-                iconBg: const Color(0xFFE8FFEF),
-                iconColor: const Color(0xFF34C759),
+                iconBg: const Color(0xFFFFF4E5),
+                iconColor: const Color(0xFFFF9800),
                 label: 'Availability',
                 onTap: () => _snack('Medicine Availability'),
               ),
               _serviceItem(
-                icon: Icons.medical_services_outlined,
-                iconBg: const Color(0xFFFFE8E8),
-                iconColor: const Color(0xFFE74C3C),
-                label: 'Appointments',
-                onTap: () => _snack('Book Appointments'),
+                icon: Icons.qr_code_scanner_rounded,
+                iconBg: const Color(0xFFEDE7F6),
+                iconColor: const Color(0xFF7C4DFF),
+                label: 'Scanner',
+                onTap: () => setState(() => _navIndex = 3),
               ),
             ],
           ),
@@ -370,7 +416,7 @@ class _PharmacistHomeScreenState extends State<PharmacistHomeScreen> {
     );
   }
 
-  // ── Stock Alert ───────────────────────────────────────────────
+  // ── Stock Alert ───────────────────────────────────────────────────
   Widget _buildStockAlert() {
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
@@ -389,14 +435,12 @@ class _PharmacistHomeScreenState extends State<PharmacistHomeScreen> {
                   letterSpacing: 0.3,
                 ),
               ),
-              Text(
-                'View All',
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  color: _teal,
-                ),
-              ),
+              Text('View All',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: _teal,
+                  )),
             ],
           ),
           const SizedBox(height: 16),
@@ -409,7 +453,8 @@ class _PharmacistHomeScreenState extends State<PharmacistHomeScreen> {
                 end: Alignment.bottomRight,
               ),
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: const Color(0xFFFFD6D6), width: 1.5),
+              border: Border.all(
+                  color: const Color(0xFFFFD6D6), width: 1.5),
               boxShadow: [
                 BoxShadow(
                   color: const Color(0xFFE74C3C).withOpacity(0.06),
@@ -427,7 +472,8 @@ class _PharmacistHomeScreenState extends State<PharmacistHomeScreen> {
                     color: const Color(0xFFFFE1E1),
                     borderRadius: BorderRadius.circular(16),
                   ),
-                  child: const Icon(Icons.warning_amber_rounded, color: Color(0xFFE74C3C), size: 28),
+                  child: const Icon(Icons.warning_amber_rounded,
+                      color: Color(0xFFE74C3C), size: 28),
                 ),
                 const SizedBox(width: 16),
                 const Expanded(
@@ -456,7 +502,8 @@ class _PharmacistHomeScreenState extends State<PharmacistHomeScreen> {
                 ),
                 const SizedBox(width: 12),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 12, vertical: 8),
                   decoration: BoxDecoration(
                     color: const Color(0xFFE74C3C),
                     borderRadius: BorderRadius.circular(24),
@@ -486,8 +533,9 @@ class _PharmacistHomeScreenState extends State<PharmacistHomeScreen> {
     );
   }
 
-  // ── Requests ──────────────────────────────────────────────────
-  Widget _buildRequests() {
+  // ── Online Orders Section (home page preview) ─────────────────────
+  Widget _buildOnlineOrdersSection() {
+    final pending = OnlineOrderStore.instance.pendingOrders;
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
       child: Column(
@@ -496,197 +544,433 @@ class _PharmacistHomeScreenState extends State<PharmacistHomeScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
-                'Recent Requests',
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w900,
-                  color: _textDark,
-                  letterSpacing: 0.3,
-                ),
+              Row(
+                children: [
+                  const Text(
+                    'Online Orders',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w900,
+                      color: _textDark,
+                      letterSpacing: 0.3,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  if (pending.isNotEmpty)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: _teal,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Text(
+                        '${pending.length} new',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                ],
               ),
-              Text(
-                'View All',
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  color: _teal,
+              GestureDetector(
+                onTap: () => setState(() => _navIndex = 2),
+                child: Text(
+                  'View All',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: _teal,
+                  ),
                 ),
               ),
             ],
           ),
           const SizedBox(height: 16),
+          if (pending.isEmpty)
+            _buildNoOrdersBanner()
+          else
+            ...pending
+                .take(2)
+                .map((o) => _buildOrderPreviewCard(o)),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildNoOrdersBanner() {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: Colors.grey.shade100, width: 1.5),
+      ),
+      child: Row(
+        children: [
           Container(
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: Colors.grey.shade100, width: 1.5),
-              boxShadow: [
-                BoxShadow(
-                  color: const Color(0xFF8A9EAA).withOpacity(0.08),
-                  blurRadius: 16,
-                  offset: const Offset(0, 6),
-                ),
-              ],
+              color: _teal.withOpacity(0.1),
+              borderRadius: BorderRadius.circular(14),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    Row(
-                      children: [
-                        Container(
-                          width: 44,
-                          height: 44,
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFE8F6FF),
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                          child: const Center(
-                            child: Text(
-                              'RK',
-                              style: TextStyle(
-                                color: Color(0xFF2D8CFF),
-                                fontWeight: FontWeight.w900,
-                                fontSize: 16,
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 14),
-                        const Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Ramesh Kumar',
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w900,
-                                color: _textDark,
-                                letterSpacing: 0.2,
-                              ),
-                            ),
-                            SizedBox(height: 2),
-                            Text(
-                              'Patient ID: #84920',
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                color: _textGrey,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFFFF4E5),
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: const Text(
-                        'Pending',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w800,
-                          color: Color(0xFFFF9800),
-                          letterSpacing: 0.3,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 20),
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: _bg,
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: const Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Icon(Icons.medication_liquid_rounded, color: _teal, size: 18),
-                          SizedBox(width: 8),
-                          Text(
-                            'Paracetamol 500mg',
-                            style: TextStyle(fontSize: 14, color: _textDark, fontWeight: FontWeight.w800),
-                          ),
-                        ],
-                      ),
-                      SizedBox(height: 8),
-                      Row(
-                        children: [
-                          Icon(Icons.shopping_bag_outlined, color: _textGrey, size: 16),
-                          SizedBox(width: 10),
-                          Text(
-                            'Quantity: 1 Strip',
-                            style: TextStyle(fontSize: 13, color: _textGrey, fontWeight: FontWeight.w600),
-                          ),
-                        ],
-                      ),
-                      SizedBox(height: 6),
-                      Row(
-                        children: [
-                          Icon(Icons.location_on_outlined, color: _textGrey, size: 16),
-                          SizedBox(width: 10),
-                          Text(
-                            'Location: Rampur Village',
-                            style: TextStyle(fontSize: 13, color: _textGrey, fontWeight: FontWeight.w600),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 20),
-                Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton(
-                        onPressed: () => _snack('Decline Request'),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: const Color(0xFFE74C3C),
-                          side: const BorderSide(color: Color(0xFFE74C3C), width: 1.5),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                          padding: const EdgeInsets.symmetric(vertical: 14),
-                        ),
-                        child: const Text('Decline', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
-                      ),
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: ElevatedButton(
-                        onPressed: () => _snack('Accept Request'),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: _teal,
-                          foregroundColor: Colors.white,
-                          elevation: 4,
-                          shadowColor: _teal.withOpacity(0.4),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                          padding: const EdgeInsets.symmetric(vertical: 14),
-                        ),
-                        child: const Text('Accept', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
+            child: Icon(Icons.delivery_dining_rounded,
+                color: _teal, size: 26),
+          ),
+          const SizedBox(width: 14),
+          const Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('No new orders',
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                    color: _textDark,
+                  )),
+              SizedBox(height: 3),
+              Text('Waiting for patient orders…',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                    color: _textGrey,
+                  )),
+            ],
           ),
         ],
       ),
     );
   }
 
-  // ── Bottom Nav ────────────────────────────────────────────────
+  Widget _buildOrderPreviewCard(Map<String, dynamic> order) {
+    final meds = order['medicines'] as List<dynamic>;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+            color: const Color(0xFFFFE0B2), width: 1.5),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.04),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [_teal.withOpacity(0.7), _teal],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  borderRadius: BorderRadius.circular(13),
+                ),
+                child: Center(
+                  child: Text(
+                    order['patientInitials'] as String,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w900,
+                      fontSize: 14,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      order['patientName'] as String,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w900,
+                        color: _textDark,
+                      ),
+                    ),
+                    Text(
+                      '${meds.length} item${meds.length > 1 ? 's' : ''}  •  ${order['time']}',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                        color: _textGrey,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                    horizontal: 10, vertical: 5),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFF4E5),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Text(
+                  'New Order',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                    color: Color(0xFFFF9800),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Text(
+            meds
+                .map((m) =>
+                    (m as Map<String, dynamic>)['name'])
+                .join(', '),
+            style: TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w600,
+              color: Colors.grey.shade600,
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: () {
+                    OnlineOrderStore.instance
+                        .updateStatus(order['id'], 'declined');
+                    setState(() {});
+                    _snack('Order declined');
+                  },
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: const Color(0xFFE74C3C),
+                    side: const BorderSide(
+                        color: Color(0xFFE74C3C), width: 1.5),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14)),
+                    padding:
+                        const EdgeInsets.symmetric(vertical: 12),
+                  ),
+                  child: const Text('Decline',
+                      style: TextStyle(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 13)),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: ElevatedButton(
+                  onPressed: () {
+                    OnlineOrderStore.instance
+                        .updateStatus(order['id'], 'accepted');
+                    setState(() {});
+                    _snack('✅ Order accepted!');
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: _teal,
+                    foregroundColor: Colors.white,
+                    elevation: 3,
+                    shadowColor: _teal.withOpacity(0.4),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14)),
+                    padding:
+                        const EdgeInsets.symmetric(vertical: 12),
+                  ),
+                  child: const Text('Accept',
+                      style: TextStyle(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 13)),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ── Delivery Off Banner ───────────────────────────────────────────
+  Widget _buildDeliveryOffBanner() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+      child: GestureDetector(
+        onTap: () async {
+          await Navigator.push(
+            context,
+            MaterialPageRoute(
+                builder: (_) => PharmacistProfileScreen(
+                      onPreferenceChanged: () => setState(() {}),
+                    )),
+          );
+          setState(() {});
+        },
+        child: Container(
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: [
+                const Color(0xFF023B56).withOpacity(0.85),
+                const Color(0xFF023B56),
+              ],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            borderRadius: BorderRadius.circular(20),
+            boxShadow: [
+              BoxShadow(
+                color: const Color(0xFF023B56).withOpacity(0.18),
+                blurRadius: 14,
+                offset: const Offset(0, 6),
+              ),
+            ],
+          ),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(0.15),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: const Icon(Icons.delivery_dining_rounded,
+                    color: Colors.white, size: 26),
+              ),
+              const SizedBox(width: 16),
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Online Delivery is Off',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                    SizedBox(height: 4),
+                    Text(
+                      'Enable in Profile → Service Preferences to receive online orders.',
+                      style: TextStyle(
+                        color: Colors.white70,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 10),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                    horizontal: 12, vertical: 7),
+                decoration: BoxDecoration(
+                  color: _teal,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Text(
+                  'Enable',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _showDeliveryOffDialog() {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (_) => Container(
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+        padding: const EdgeInsets.fromLTRB(24, 12, 24, 32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 42,
+              height: 5,
+              margin: const EdgeInsets.only(bottom: 20),
+              decoration: BoxDecoration(
+                color: Colors.grey.shade300,
+                borderRadius: BorderRadius.circular(4),
+              ),
+            ),
+            const Icon(Icons.delivery_dining_rounded,
+                color: Color(0xFF023B56), size: 48),
+            const SizedBox(height: 12),
+            const Text('Online Delivery is Disabled',
+                style: TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w900,
+                    color: Color(0xFF1A2E35))),
+            const SizedBox(height: 8),
+            Text(
+              'Go to Profile → Service Preferences and set Online Delivery to Yes.',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                  fontSize: 13,
+                  color: Colors.grey.shade500,
+                  fontWeight: FontWeight.w500),
+            ),
+            const SizedBox(height: 24),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton.icon(
+                onPressed: () async {
+                  Navigator.pop(context);
+                  await Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                        builder: (_) => PharmacistProfileScreen(
+                              onPreferenceChanged: () =>
+                                  setState(() {}),
+                            )),
+                  );
+                  setState(() {});
+                },
+                icon: const Icon(Icons.settings_rounded, size: 18),
+                label: const Text('Open Profile Settings',
+                    style: TextStyle(fontWeight: FontWeight.w800)),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF023B56),
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14)),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ── Bottom Nav ────────────────────────────────────────────────────
   Widget _buildBottomNav() {
     return Container(
       decoration: BoxDecoration(
@@ -708,7 +992,7 @@ class _PharmacistHomeScreenState extends State<PharmacistHomeScreen> {
             children: [
               _navItem(0, Icons.home_rounded, 'Home'),
               _navItem(1, Icons.inventory_2_outlined, 'Stock'),
-              _navItem(2, Icons.request_page_outlined, 'Requests'),
+              _navItem(2, Icons.delivery_dining_rounded, 'Orders'),
               _navItem(3, Icons.qr_code_scanner_rounded, 'Scanner'),
               _navItem(4, Icons.person_outline_rounded, 'Profile'),
             ],
@@ -720,41 +1004,71 @@ class _PharmacistHomeScreenState extends State<PharmacistHomeScreen> {
 
   Widget _navItem(int index, IconData icon, String label) {
     final active = _navIndex == index;
+    final isOrdersLocked = index == 2 && !_deliveryEnabled;
+    final effectiveColor = isOrdersLocked
+        ? Colors.grey.shade300
+        : active
+            ? _teal
+            : const Color(0xFFBCC8D0);
+
     return Expanded(
       child: GestureDetector(
         onTap: () {
           if (index == 4) {
             Navigator.push(
               context,
-              MaterialPageRoute(builder: (_) => const PharmacistProfileScreen()),
-            );
+              MaterialPageRoute(
+                  builder: (_) => PharmacistProfileScreen(
+                        onPreferenceChanged: () => setState(() {}),
+                      )),
+            ).then((_) => setState(() {}));
+          } else if (index == 2 && !_deliveryEnabled) {
+            _showDeliveryOffDialog();
           } else {
             setState(() => _navIndex = index);
           }
         },
         behavior: HitTestBehavior.opaque,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
+        child: Stack(
+          alignment: Alignment.topCenter,
           children: [
-            Icon(
-              icon,
-              size: 24,
-              color: active ? _teal : const Color(0xFFBCC8D0),
+            Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(icon, size: 24, color: effectiveColor),
+                const SizedBox(height: 4),
+                Text(
+                  label,
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight:
+                        active ? FontWeight.w800 : FontWeight.w600,
+                    color: effectiveColor,
+                    height: 1.2,
+                    letterSpacing: 0.2,
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(height: 4),
-            Text(
-              label,
-              textAlign: TextAlign.center,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 10,
-                fontWeight: active ? FontWeight.w800 : FontWeight.w600,
-                color: active ? _teal : const Color(0xFFBCC8D0),
-                height: 1.2,
-                letterSpacing: 0.2,
+            // New order dot badge on Orders tab
+            if (index == 2 &&
+                _deliveryEnabled &&
+                OnlineOrderStore.instance.pendingOrders.isNotEmpty)
+              Positioned(
+                top: 10,
+                right: 14,
+                child: Container(
+                  width: 8,
+                  height: 8,
+                  decoration: const BoxDecoration(
+                    color: Color(0xFFFF6B6B),
+                    shape: BoxShape.circle,
+                  ),
+                ),
               ),
-            ),
           ],
         ),
       ),
