@@ -48,3 +48,8 @@ app.*.map.json
 # Real API keys live here — NEVER commit this file.
 # Use .env.example as the committed template.
 assets/.env
+
+#---------Environments ----------#
+.env
+.env.*
+!.env.example
